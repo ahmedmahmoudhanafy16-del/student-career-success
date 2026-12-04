@@ -243,6 +243,9 @@ function setActiveTab(tab) {
   document.querySelectorAll(".rail-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === tab);
   });
+  document.querySelectorAll("[data-bottom-tab]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.bottomTab === tab);
+  });
   document.querySelectorAll(".tab-panel").forEach((panel) => {
     panel.classList.toggle("active", panel.id === `tab-${tab}`);
   });
@@ -514,6 +517,63 @@ function renderOverview() {
       </div>
     </div>
 
+    <div class="grid grid-2 stack-gap ${isAr ? "rtl" : ""}">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${isAr ? "نسبة التوظيف حسب التخصص الجامعي" : "Placement Rate by Major (50,000 Students)"}</h2>
+            <p class="card-sub">${isAr ? "جميع التخصصات لها نفس متوسط CGPA (3.10–3.11) والفجوة بسبب الجاهزية العملية" : "All 8 majors share 3.10–3.11 mean CGPA; readiness scores drive the 27.5-pt gap."}</p>
+          </div>
+          <span class="badge badge-neutral">8 Majors</span>
+        </div>
+        <div id="ov-major-bars"></div>
+      </div>
+
+      <div class="card card-subtle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${isAr ? "ملخص تقييم النماذج الخمسة" : "5-Model Evaluation Summary"}</h2>
+            <p class="card-sub">${isAr ? "مقارنة الاختبار النهائي على 10,000 سجل" : "Held-out evaluation across classification, clustering, and salary regression"}</p>
+          </div>
+          <button type="button" class="btn btn-sm" data-jump-tab="models">${isAr ? "التفاصيل →" : "Full Metrics →"}</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Task</th><th style="text-align:right;">Test Score</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Decision Tree (Depth 3)</strong></td>
+                <td>Classification</td>
+                <td class="mono" style="text-align:right;font-weight:700;color:var(--accent);">${(state.models.classification.decision_tree.metrics.accuracy * 100).toFixed(2)}% acc</td>
+              </tr>
+              <tr>
+                <td><strong>Multi-Layer Perceptron</strong></td>
+                <td>Classification</td>
+                <td class="mono" style="text-align:right;">${(state.models.classification.neural_network.metrics.accuracy * 100).toFixed(2)}% acc</td>
+              </tr>
+              <tr>
+                <td><strong>Gaussian Naive Bayes</strong></td>
+                <td>Classification</td>
+                <td class="mono" style="text-align:right;">${(state.models.classification.gaussian_nb.metrics.accuracy * 100).toFixed(2)}% acc</td>
+              </tr>
+              <tr>
+                <td><strong>K-Means (K = 2, Elbow)</strong></td>
+                <td>Clustering</td>
+                <td class="mono" style="text-align:right;">${state.models.kmeans.silhouette} sil</td>
+              </tr>
+              <tr>
+                <td><strong>Linear Regression</strong></td>
+                <td>Salary OLS</td>
+                <td class="mono" style="text-align:right;color:var(--placed);">+${fmtUsd(state.models.linear_regression.slope)}/pt</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <div class="card stack-gap ${isAr ? "rtl" : ""}">
       <div class="card-head">
         <div>
@@ -592,6 +652,15 @@ function renderOverview() {
       item.feature === "Employability_Score" || item.feature === "Interview_Score"
         ? "var(--accent)"
         : "var(--primary)",
+  });
+
+  const majorItems = (state.overview.eda.majors || []).slice(0, 8);
+  drawHorizontalBars(document.getElementById("ov-major-bars"), majorItems, {
+    labelKey: "major",
+    valueKey: "placed_rate",
+    maxVal: 100,
+    formatVal: (v) => `${Number(v).toFixed(1)}%`,
+    colorFn: (item, i) => (i === majorItems.length - 1 ? "var(--accent)" : "var(--primary)"),
   });
 
   el.querySelectorAll("[data-ov-phase]").forEach((btn) => {
@@ -1920,7 +1989,7 @@ function updatePredictorOutputs() {
       </div>
       <div style="margin-top:14px;">
         <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Highlighted Decision Tree Path (Full Width)</div>
-        <div class="chart-box" id="pred-live-tree" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;background:#fafbfc;"></div>
+        <div class="chart-box" id="pred-live-tree" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;background:var(--surface-alt);"></div>
       </div>
     </div>
   `;
@@ -2005,7 +2074,14 @@ function renderExplorer() {
           <option value="1" ${ex.cluster === "1" ? "selected" : ""}>Cluster 1 (Needs Support)</option>
         </select>
       </div>
-      <div id="exp-table-area">Loading records...</div>
+      <div id="exp-table-area">
+        <div class="skeleton-shell" style="padding:8px 0;">
+          <div class="skeleton-line" style="width:92%;"></div>
+          <div class="skeleton-line" style="width:86%;"></div>
+          <div class="skeleton-line" style="width:90%;"></div>
+          <div class="skeleton-line" style="width:74%;"></div>
+        </div>
+      </div>
     </div>
   `;
 
@@ -2304,6 +2380,78 @@ function applyTheme() {
   if (btn) btn.textContent = isDark ? "Light" : "Dark";
 }
 
+let scrollRevealObserver = null;
+
+function observeScrollReveals() {
+  if (scrollRevealObserver) {
+    scrollRevealObserver.disconnect();
+    scrollRevealObserver = null;
+  }
+  const activePanel = document.getElementById(`tab-${state.activeTab}`);
+  if (!activePanel) return;
+  const targets = activePanel.querySelectorAll(".card, .card-hero, .qa-card");
+  if (!("IntersectionObserver" in window)) {
+    targets.forEach((el) => el.classList.add("reveal-visible"));
+    return;
+  }
+  scrollRevealObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.remove("reveal-pending");
+          entry.target.classList.add("reveal-visible");
+          scrollRevealObserver.unobserve(entry.target);
+        }
+      }
+    },
+    { rootMargin: "0px 0px -24px 0px", threshold: 0.03 }
+  );
+  targets.forEach((el) => {
+    el.classList.add("reveal-section");
+    const rect = el.getBoundingClientRect();
+    if (rect.top > window.innerHeight * 0.94) {
+      el.classList.remove("reveal-visible");
+      el.classList.add("reveal-pending");
+    } else {
+      el.classList.remove("reveal-pending");
+      el.classList.add("reveal-visible");
+    }
+    scrollRevealObserver.observe(el);
+  });
+}
+
+function initInteractiveUX() {
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.pointerType === "touch") return;
+      const card = e.target && e.target.closest ? e.target.closest(".card, .card-hero, .kpi-card, .qa-card") : null;
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${Math.round(e.clientX - rect.left)}px`);
+      card.style.setProperty("--my", `${Math.round(e.clientY - rect.top)}px`);
+    },
+    { passive: true }
+  );
+
+  document.querySelectorAll("[data-bottom-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setActiveTab(btn.dataset.bottomTab);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  const bottomMenu = document.getElementById("bottom-menu-btn");
+  if (bottomMenu) {
+    bottomMenu.addEventListener("click", () => {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("sidebar-backdrop");
+      if (sb) sb.classList.add("open");
+      if (bd) bd.classList.add("open");
+    });
+  }
+}
+
 function renderCurrentTab() {
   const actions = getStitchActions();
   if (state.activeTab === "overview") renderOverview();
@@ -2315,9 +2463,11 @@ function renderCurrentTab() {
   else if (state.activeTab === "workflow") renderWorkflowTab(document.getElementById("tab-workflow"), state, actions);
   else if (state.activeTab === "story") renderStoryTab(document.getElementById("tab-story"), state, actions);
   else if (state.activeTab === "mentorship") renderMentorshipTab(document.getElementById("tab-mentorship"), state, actions);
+  observeScrollReveals();
 }
 
 async function init() {
+  initInteractiveUX();
   try {
     const savedTheme = localStorage.getItem("career_ml_theme");
     if (savedTheme === "dark" || savedTheme === "light") state.theme = savedTheme;

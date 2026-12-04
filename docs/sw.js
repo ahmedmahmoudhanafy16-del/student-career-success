@@ -1,4 +1,4 @@
-const CACHE_NAME = "career-ml-studio-v5";
+const CACHE_NAME = "career-ml-studio-v6";
 const ASSETS = [
   "./",
   "./index.html",

@@ -44,7 +44,7 @@ MANIFEST_JSON = {
     ],
 }
 
-SW_JS = """const CACHE_NAME = "career-ml-studio-v5";
+SW_JS = """const CACHE_NAME = "career-ml-studio-v6";
 const ASSETS = [
   "./",
   "./index.html",

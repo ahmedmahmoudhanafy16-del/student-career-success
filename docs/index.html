@@ -131,7 +131,18 @@
       </header>
 
       <main class="stage-content">
-        <div id="loading-banner" class="loading-banner">Loading dataset summary and pickled models...</div>
+        <div id="loading-banner" class="loading-banner" aria-busy="true" aria-label="Loading Career ML Studio">
+          <div class="skeleton-shell">
+            <div class="skeleton-line" style="width:28%;"></div>
+            <div class="skeleton-line" style="width:62%;height:26px;"></div>
+            <div class="skeleton-line" style="width:82%;"></div>
+            <div class="grid grid-2">
+              <div class="skeleton-block"></div>
+              <div class="skeleton-block"></div>
+            </div>
+            <div class="skeleton-line" style="width:48%;"></div>
+          </div>
+        </div>
 
         <section id="tab-overview" class="tab-panel active"></section>
         <section id="tab-eda" class="tab-panel"></section>
@@ -155,6 +166,30 @@
       </footer>
     </div>
   </div>
+
+  <!-- Mobile & Tablet Frosted Bottom Navigation Bar -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <button type="button" class="bottom-nav-btn active" data-bottom-tab="overview">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+      <span>Overview</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-bottom-tab="workflow">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="15" width="6" height="5" rx="1"/><path d="M9 6h6M12 6v11h3"/></svg>
+      <span>Workflow</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-bottom-tab="predictor">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="11" cy="18" r="2" fill="var(--surface)"/></svg>
+      <span>Predictor</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-bottom-tab="mentorship">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+      <span>Mentors</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" id="bottom-menu-btn">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Chapters</span>
+    </button>
+  </nav>
 
   <script src="./offline_bundle.js"></script>
   <script src="./bundle.js"></script>
