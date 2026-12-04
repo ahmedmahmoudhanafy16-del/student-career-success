@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="Interactive Machine Learning workbench & GUI for 50,000 student career placement profiles." />
+  <title>Student Career Success — ML Defense Workbench &amp; GUI</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Fixed Presentation Sidebar Rail -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">SC</div>
+          <div class="brand-text">
+            <div class="brand-title" data-i18n="brandShort">Career ML Studio</div>
+            <div class="brand-sub mono" id="meta-badge">50,000 × 29 · 80/20</div>
+          </div>
+        </div>
+        <button type="button" class="mobile-close" id="mobile-close" aria-label="Close navigation">✕</button>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-label" data-i18n="navHeading">Defense Chapters</div>
+        <nav class="rail-nav" aria-label="Primary sections">
+          <button type="button" class="rail-item active" data-tab="overview">
+            <span class="rail-num">01</span>
+            <span class="rail-text" data-i18n="tabOverview">Overview &amp; Goals</span>
+          </button>
+          <button type="button" class="rail-item" data-tab="eda">
+            <span class="rail-num">02</span>
+            <span class="rail-text" data-i18n="tabEda">Data Audit &amp; Features</span>
+          </button>
+          <button type="button" class="rail-item" data-tab="models">
+            <span class="rail-num">03</span>
+            <span class="rail-text" data-i18n="tabModels">Models &amp; Evaluation</span>
+          </button>
+          <button type="button" class="rail-item" data-tab="predictor">
+            <span class="rail-num">04</span>
+            <span class="rail-text" data-i18n="tabPredictor">Live Predictor (GUI)</span>
+          </button>
+          <button type="button" class="rail-item" data-tab="explorer">
+            <span class="rail-num">05</span>
+            <span class="rail-text" data-i18n="tabExplorer">50K Dataset Explorer</span>
+          </button>
+          <button type="button" class="rail-item" data-tab="defense">
+            <span class="rail-num">06</span>
+            <span class="rail-text" data-i18n="tabDefense">Defense Q&amp;A (Why?)</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-label" data-i18n="quickDemoHeading">Quick Candidate Demo</div>
+        <div class="quick-presets" id="sidebar-presets">
+          <button type="button" class="quick-btn" data-quick-preset="preset_high">
+            <span class="mono">ST000001</span>
+            <span class="badge badge-placed">Placed</span>
+          </button>
+          <button type="button" class="quick-btn" data-quick-preset="preset_borderline">
+            <span class="mono">ST000003</span>
+            <span class="badge badge-navy">Edge</span>
+          </button>
+          <button type="button" class="quick-btn" data-quick-preset="preset_risk">
+            <span class="mono">ST000002</span>
+            <span class="badge badge-risk">Not Placed</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="lang-switch" role="group" aria-label="Language toggle">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ar">عربي (للمناقشة)</button>
+        </div>
+        <div class="sidebar-actions">
+          <button type="button" class="btn btn-sm" id="print-summary-btn" data-i18n="printBtn">Print Summary</button>
+          <span class="offline-pill" id="mode-pill">Offline Ready</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <!-- Main Presentation Stage -->
+    <div class="stage">
+      <header class="stage-topbar">
+        <div class="stage-topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu">☰</button>
+          <div>
+            <div class="stage-kicker" id="stage-kicker">CHAPTER 01 / 06</div>
+            <div class="stage-title" data-i18n="appTitle">Student Career Success &amp; Placement Analytics</div>
+          </div>
+        </div>
+        <div class="stage-topbar-right">
+          <div class="telemetry-strip">
+            <span class="tele-item"><strong class="mono">50,000</strong> students</span>
+            <span class="tele-sep">·</span>
+            <span class="tele-item"><strong class="mono">81.51%</strong> DT acc</span>
+            <span class="tele-sep">·</span>
+            <span class="tele-item"><strong class="mono">0</strong> leakage cols</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="jump-predictor-btn" data-i18n="jumpPredictor">
+            Live Predictor
+          </button>
+        </div>
+      </header>
+
+      <main class="stage-content">
+        <div id="loading-banner" class="loading-banner">Loading dataset summary and pickled models...</div>
+
+        <section id="tab-overview" class="tab-panel active"></section>
+        <section id="tab-eda" class="tab-panel"></section>
+        <section id="tab-models" class="tab-panel"></section>
+        <section id="tab-predictor" class="tab-panel"></section>
+        <section id="tab-explorer" class="tab-panel"></section>
+        <section id="tab-defense" class="tab-panel"></section>
+
+        <!-- Sequential Presentation Footer Stepper -->
+        <div class="chapter-stepper" id="chapter-stepper"></div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <span>Student Career Success ML Workbench · Pickled Scikit-Learn + MLP + K-Means</span>
+          <span class="mono" id="footer-runtime">Artifacts: models.pkl · Local Offline Server</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="./offline_bundle.js"></script>
+  <script src="./bundle.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

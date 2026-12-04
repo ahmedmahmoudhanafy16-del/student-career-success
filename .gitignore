@@ -1,0 +1,10 @@
+# Local agent skills & caches (keep personal portfolio repo clean)
+.agents/
+.agent/
+skills-lock.json
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+*.log
