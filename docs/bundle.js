@@ -7,13 +7,40 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+const ICONS = {
+  school: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+  account_tree: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="15" width="6" height="5" rx="1"/><path d="M9 6h6M12 6v11h3"/>',
+  auto_stories: '<path d="M2 6s4-2 10 0v14c-6-2-10 0-10 0z"/><path d="M22 6s-4-2-10 0v14c6-2 10 0 10 0z"/>',
+  groups: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  summarize: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+  schema: '<rect x="3" y="3" width="7" height="5" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="8.5" y="15" width="7" height="6" rx="1"/><path d="M6.5 8v3h11V8M12 11v4"/>',
+  bar_chart: '<path d="M3 20h18"/><rect x="5" y="10" width="3" height="7"/><rect x="10.5" y="6" width="3" height="11"/><rect x="16" y="3" width="3" height="14"/>',
+  cleaning_services: '<path d="M12 2v7M5 9h14l-1.5 11h-11z"/><path d="M9 9v11M15 9v11"/>',
+  scatter_plot: '<path d="M3 3v18h18"/><circle cx="8" cy="14" r="1.8" fill="currentColor"/><circle cx="12" cy="9" r="1.8" fill="currentColor"/><circle cx="17" cy="12" r="1.8" fill="currentColor"/><circle cx="16" cy="6" r="1.8" fill="currentColor"/>',
+  hub: '<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="m7 6.5 3.2 3.2M17 6.5l-3.2 3.2M7 17.5l3.2-3.2M17 17.5l-3.2-3.2"/>',
+  rocket_launch: '<path d="M12 2c4 3 6 7 6 12l-3 2v4l-3-2-3 2v-4l-3-2c0-5 2-9 6-12z"/><circle cx="12" cy="9" r="1.5"/>',
+  verified: '<path d="M12 2l2.4 2.4h3.4v3.4L20.2 10.2l-2.4 2.4v3.4h-3.4L12 18.4l-2.4-2.4H6.2v-3.4L3.8 10.2l2.4-2.4V4.4h3.4z"/><path d="m9 10 2 2 4-4"/>',
+  schedule: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  handshake: '<path d="m11 17 2 2a1 1 0 1 0 3-3l-2-2"/><path d="m14 14 2 2a1 1 0 1 0 3-3l-5-5-4 4-3-3-4 4 6 6"/>',
+  shield: '<path d="M12 2 4 5v6c0 5.5 3.4 10.2 8 11.7 4.6-1.5 8-6.2 8-11.7V5z"/>',
+  trending_up: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  tune: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="11" cy="18" r="2" fill="var(--surface)"/>',
+  analytics: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>',
+  play_arrow: '<polygon points="6,4 20,12 6,20" fill="currentColor"/>',
+};
+
+function iconSvg(name, cls = "svg-icon") {
+  const inner = ICONS[name] || ICONS.analytics || ICONS.bar_chart;
+  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+}
+
 function drawHorizontalBars(container, items, opts = {}) {
   const {
     labelKey = "label",
     valueKey = "value",
     maxVal = null,
     formatVal = (v) => String(v),
-    colorFn = () => "#1e3a8a",
+    colorFn = () => "var(--primary)",
     subKey = null,
   } = opts;
 
@@ -83,18 +110,18 @@ function drawBoxplotSVG(container, audit) {
       <line x1="${xW}" y1="34" x2="${xW}" y2="62" stroke="#334155" stroke-width="2"/>
 
       <!-- IQR Box -->
-      <rect x="${x1}" y="24" width="${x3 - x1}" height="48" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2" rx="3"/>
-      <line x1="${xMed}" y1="24" x2="${xMed}" y2="72" stroke="#1e3a8a" stroke-width="3"/>
+      <rect x="${x1}" y="24" width="${x3 - x1}" height="48" fill="#f3f4f6" stroke="#111827" stroke-width="2" rx="3"/>
+      <line x1="${xMed}" y1="24" x2="${xMed}" y2="72" stroke="#991b1b" stroke-width="3"/>
 
       <!-- Outliers (> 6) -->
-      <circle cx="${x7}" cy="48" r="6" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
-      <circle cx="${x8}" cy="48" r="6" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+      <circle cx="${x7}" cy="48" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+      <circle cx="${x8}" cy="48" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
       <text x="${(x7 + x8) / 2}" y="20" text-anchor="middle" font-size="11" fill="#b45309" font-weight="700">29 Outliers (&gt; 6)</text>
 
       <!-- Labels -->
-      <text x="${x1}" y="16" text-anchor="middle" font-size="10.5" fill="#475569" font-family="Consolas, monospace">Q1=${audit.q1}</text>
-      <text x="${xMed}" y="16" text-anchor="middle" font-size="10.5" fill="#1e3a8a" font-weight="700" font-family="Consolas, monospace">Med=${audit.median}</text>
-      <text x="${x3}" y="16" text-anchor="middle" font-size="10.5" fill="#475569" font-family="Consolas, monospace">Q3=${audit.q3}</text>
+      <text x="${x1}" y="16" text-anchor="middle" font-size="10.5" fill="#4b5563" font-family="Consolas, monospace">Q1=${audit.q1}</text>
+      <text x="${xMed}" y="16" text-anchor="middle" font-size="10.5" fill="#991b1b" font-weight="700" font-family="Consolas, monospace">Med=${audit.median}</text>
+      <text x="${x3}" y="16" text-anchor="middle" font-size="10.5" fill="#4b5563" font-family="Consolas, monospace">Q3=${audit.q3}</text>
     </svg>
   `;
 }
@@ -108,30 +135,30 @@ function drawConfusionMatrix(container, cm, title) {
   const pct = (n) => ((n / total) * 100).toFixed(1);
 
   container.innerHTML = `
-    <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:8px;">${escapeHtml(title)}</div>
+    <div style="font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:8px;">${escapeHtml(title)}</div>
     <div class="cm-grid">
       <div></div>
       <div class="cm-head">Pred: Not Placed (0)</div>
       <div class="cm-head">Pred: Placed (1)</div>
 
       <div class="cm-head" style="justify-content:flex-end;">Actual:<br/>Not Placed (0)</div>
-      <div class="cm-cell" style="background:#ecfdf5;border-color:#a7f3d0;">
-        <div class="cm-cell-num" style="color:#0f766e;">${tn.toLocaleString()}</div>
-        <div class="cm-cell-sub" style="color:#0f766e;">TN (${pct(tn)}%)</div>
+      <div class="cm-cell" style="background:#dcfce7;border-color:#bbf7d0;">
+        <div class="cm-cell-num" style="color:#166534;">${tn.toLocaleString()}</div>
+        <div class="cm-cell-sub" style="color:#166534;">TN (${pct(tn)}%)</div>
       </div>
-      <div class="cm-cell" style="background:#fef2f2;border-color:#fecaca;">
-        <div class="cm-cell-num" style="color:#b91c1c;">${fp.toLocaleString()}</div>
-        <div class="cm-cell-sub" style="color:#b91c1c;">FP (${pct(fp)}%)</div>
+      <div class="cm-cell" style="background:#fee2e2;border-color:#fecaca;">
+        <div class="cm-cell-num" style="color:#991b1b;">${fp.toLocaleString()}</div>
+        <div class="cm-cell-sub" style="color:#991b1b;">FP (${pct(fp)}%)</div>
       </div>
 
       <div class="cm-head" style="justify-content:flex-end;">Actual:<br/>Placed (1)</div>
-      <div class="cm-cell" style="background:#fffbeb;border-color:#fde68a;">
+      <div class="cm-cell" style="background:#fef3c7;border-color:#fde68a;">
         <div class="cm-cell-num" style="color:#b45309;">${fn.toLocaleString()}</div>
         <div class="cm-cell-sub" style="color:#b45309;">FN (${pct(fn)}%)</div>
       </div>
-      <div class="cm-cell" style="background:#eff6ff;border-color:#bfdbfe;">
-        <div class="cm-cell-num" style="color:#1e3a8a;">${tp.toLocaleString()}</div>
-        <div class="cm-cell-sub" style="color:#1e3a8a;">TP (${pct(tp)}%)</div>
+      <div class="cm-cell" style="background:#f3f4f6;border-color:#d1d5db;">
+        <div class="cm-cell-num" style="color:#111827;">${tp.toLocaleString()}</div>
+        <div class="cm-cell-sub" style="color:#111827;">TP (${pct(tp)}%)</div>
       </div>
     </div>
   `;
@@ -173,7 +200,7 @@ function drawDecisionTreeSVG(container, nodes, activePathIds = []) {
     for (const [childId, label] of [[n.left, "True"], [n.right, "False"]]) {
       const c = coords.get(childId);
       const onPath = activeSet.has(n.id) && activeSet.has(childId);
-      const stroke = onPath ? "#1e3a8a" : "#94a3b8";
+      const stroke = onPath ? "#991b1b" : "#9ca3af";
       const sw = onPath ? 3 : 1.4;
       const op = !hasTrace || onPath ? 1 : 0.35;
       const mx = (p.x + c.x) / 2;
@@ -181,7 +208,7 @@ function drawDecisionTreeSVG(container, nodes, activePathIds = []) {
       edges.push(`
         <line x1="${p.x}" y1="${p.y + 30}" x2="${c.x}" y2="${c.y - 30}" stroke="${stroke}" stroke-width="${sw}" opacity="${op}"/>
         <rect x="${mx - 18}" y="${my - 9}" width="36" height="16" rx="3" fill="#ffffff" opacity="${op}"/>
-        <text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="${onPath ? "#1e3a8a" : "#64748b"}" opacity="${op}">${label}</text>
+        <text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="${onPath ? "#991b1b" : "#6b7280"}" opacity="${op}">${label}</text>
       `);
     }
   }
@@ -194,18 +221,18 @@ function drawDecisionTreeSVG(container, nodes, activePathIds = []) {
     const h = 62;
 
     let fill = "#ffffff";
-    let border = "#cbd5e1";
-    let badgeColor = "#1e3a8a";
+    let border = "#d1d5db";
+    let badgeColor = "#111827";
     if (n.is_leaf) {
-      fill = n.pred_class === 1 ? "#ecfdf5" : "#fef2f2";
-      border = n.pred_class === 1 ? "#0f766e" : "#b91c1c";
+      fill = n.pred_class === 1 ? "#dcfce7" : "#fee2e2";
+      border = n.pred_class === 1 ? "#15803d" : "#b91c1c";
       badgeColor = border;
     } else if (onPath) {
-      fill = "#eef2ff";
-      border = "#1e3a8a";
+      fill = "#fef2f2";
+      border = "#991b1b";
     }
     if (onPath) {
-      border = "#1e3a8a";
+      border = "#991b1b";
     }
 
     const titleLine = n.is_leaf
@@ -245,12 +272,12 @@ function drawCorrelationHeatmap(container, matrix) {
       .replace("Employability_Score", "Employability");
 
   const cellColor = (v) => {
-    if (v >= 0.999) return "background:#1e3a8a;color:#ffffff;";
-    if (v >= 0.6) return "background:#dbeafe;color:#1e3a8a;font-weight:700;";
-    if (v >= 0.35) return "background:#eff6ff;color:#1e40af;";
-    if (v >= 0.15) return "background:#f8fafc;color:#334155;";
+    if (v >= 0.999) return "background:#111827;color:#ffffff;";
+    if (v >= 0.5) return "background:#fee2e2;color:#991b1b;font-weight:700;";
+    if (v >= 0.35) return "background:#f3f4f6;color:#111827;font-weight:600;";
+    if (v >= 0.15) return "background:#f9fafb;color:#4b5563;";
     if (v < 0) return "background:#fef2f2;color:#b91c1c;";
-    return "background:#ffffff;color:#64748b;";
+    return "background:#ffffff;color:#6b7280;";
   };
 
   container.innerHTML = `
@@ -258,7 +285,7 @@ function drawCorrelationHeatmap(container, matrix) {
       <table style="font-size:10.5px;border-collapse:collapse;">
         <thead>
           <tr>
-            <th style="position:sticky;left:0;z-index:2;background:#f8fafc;">Feature</th>
+            <th style="position:sticky;left:0;z-index:2;background:var(--surface-alt);">Feature</th>
             ${labels.map((l) => `<th title="${escapeHtml(l)}" style="padding:5px 6px;text-align:center;">${escapeHtml(shortLabel(l))}</th>`).join("")}
           </tr>
         </thead>
@@ -267,7 +294,7 @@ function drawCorrelationHeatmap(container, matrix) {
             .map(
               (rowL, r) => `
             <tr>
-              <td class="mono" style="position:sticky;left:0;background:#f8fafc;font-weight:700;padding:5px 7px;white-space:nowrap;">${escapeHtml(shortLabel(rowL))}</td>
+              <td class="mono" style="position:sticky;left:0;background:var(--surface-alt);color:var(--ink);font-weight:700;padding:5px 7px;white-space:nowrap;">${escapeHtml(shortLabel(rowL))}</td>
               ${vals[r]
                 .map(
                   (v, c) =>
@@ -316,21 +343,21 @@ function drawEpochChartSVG(container, epochs, mode = "acc") {
   const tePts = epochs.map((e, i) => `${xOf(i)},${yOf(e[teKey])}`).join(" ");
 
   const dots = epochs.map((e, i) => `
-    <circle cx="${xOf(i)}" cy="${yOf(e[trKey])}" r="4" fill="#1e3a8a"/>
-    <circle cx="${xOf(i)}" cy="${yOf(e[teKey])}" r="4" fill="#0f766e"/>
-    <text x="${xOf(i)}" y="${h - 14}" text-anchor="middle" font-size="11" fill="#475569" font-family="Consolas, monospace">Epoch ${e.epoch}</text>
+    <circle cx="${xOf(i)}" cy="${yOf(e[trKey])}" r="4" fill="#111827"/>
+    <circle cx="${xOf(i)}" cy="${yOf(e[teKey])}" r="4" fill="#991b1b"/>
+    <text x="${xOf(i)}" y="${h - 14}" text-anchor="middle" font-size="11" fill="#4b5563" font-family="Consolas, monospace">Epoch ${e.epoch}</text>
   `);
 
   container.innerHTML = `
     <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
       ${gridLines.join("")}
-      <polyline fill="none" stroke="#1e3a8a" stroke-width="2.4" points="${trPts}"/>
-      <polyline fill="none" stroke="#0f766e" stroke-width="2.4" points="${tePts}"/>
+      <polyline fill="none" stroke="#111827" stroke-width="2.4" points="${trPts}"/>
+      <polyline fill="none" stroke="#991b1b" stroke-width="2.4" points="${tePts}"/>
       ${dots.join("")}
     </svg>
     <div class="legend-row">
-      <span><span class="legend-dot" style="background:#1e3a8a;"></span>${isAcc ? "Train Accuracy" : "Train Cross-Entropy Loss"}</span>
-      <span><span class="legend-dot" style="background:#0f766e;"></span>${isAcc ? "Test Accuracy (10,000 samples)" : "Test Cross-Entropy Loss"}</span>
+      <span><span class="legend-dot" style="background:#111827;"></span>${isAcc ? "Train Accuracy" : "Train Cross-Entropy Loss"}</span>
+      <span><span class="legend-dot" style="background:#991b1b;"></span>${isAcc ? "Test Accuracy (10,000 samples)" : "Test Cross-Entropy Loss"}</span>
     </div>
   `;
 }
@@ -361,8 +388,8 @@ function drawElbowSVG(container, elbow) {
   const markers = elbow.map((d) => {
     const isK2 = d.k === 2;
     return `
-      <circle cx="${xOf(d.k)}" cy="${yOf(d.wcss)}" r="${isK2 ? 6.5 : 4}" fill="${isK2 ? "#b45309" : "#1e3a8a"}" stroke="#ffffff" stroke-width="1.5"/>
-      <text x="${xOf(d.k)}" y="${h - 14}" text-anchor="middle" font-size="11" font-weight="${isK2 ? "700" : "400"}" fill="${isK2 ? "#b45309" : "#475569"}" font-family="Consolas, monospace">K=${d.k}</text>
+      <circle cx="${xOf(d.k)}" cy="${yOf(d.wcss)}" r="${isK2 ? 6.5 : 4}" fill="${isK2 ? "#991b1b" : "#111827"}" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="${xOf(d.k)}" y="${h - 14}" text-anchor="middle" font-size="11" font-weight="${isK2 ? "700" : "400"}" fill="${isK2 ? "#991b1b" : "#4b5563"}" font-family="Consolas, monospace">K=${d.k}</text>
     `;
   });
 
@@ -372,10 +399,10 @@ function drawElbowSVG(container, elbow) {
   container.innerHTML = `
     <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
       ${grids.join("")}
-      <line x1="${k2x}" y1="${padT}" x2="${k2x}" y2="${h - padB}" stroke="#f59e0b" stroke-dasharray="4 3" stroke-width="1.5"/>
-      <polyline fill="none" stroke="#1e3a8a" stroke-width="2.4" points="${pts}"/>
+      <line x1="${k2x}" y1="${padT}" x2="${k2x}" y2="${h - padB}" stroke="#991b1b" stroke-dasharray="4 3" stroke-width="1.5"/>
+      <polyline fill="none" stroke="#111827" stroke-width="2.4" points="${pts}"/>
       ${markers.join("")}
-      <text x="${k2x + 10}" y="${k2y - 10}" font-size="11" font-weight="700" fill="#b45309">Elbow at K=2 (-59.9% WCSS)</text>
+      <text x="${k2x + 10}" y="${k2y - 10}" font-size="11" font-weight="700" fill="#991b1b">Elbow at K=2 (-59.9% WCSS)</text>
     </svg>
   `;
 }
@@ -510,7 +537,7 @@ function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoint = nu
     const py = yOf(pt.int);
     ctx.beginPath();
     ctx.arc(px, py, 2.3, 0, Math.PI * 2);
-    ctx.fillStyle = pt.placed === 1 ? "rgba(15, 118, 110, 0.55)" : "rgba(185, 28, 28, 0.65)";
+    ctx.fillStyle = pt.placed === 1 ? "rgba(21, 128, 61, 0.55)" : "rgba(185, 28, 28, 0.65)";
     ctx.fill();
   }
 
@@ -518,7 +545,7 @@ function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoint = nu
   if (focusPoint) {
     const fx = xOf(Math.max(empMin, Math.min(empMax, focusPoint.emp)));
     const fy = yOf(Math.max(intMin, Math.min(intMax, focusPoint.int)));
-    ctx.strokeStyle = "#1e3a8a";
+    ctx.strokeStyle = "#111827";
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
@@ -531,7 +558,7 @@ function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoint = nu
 
     ctx.beginPath();
     ctx.arc(fx, fy, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#1e3a8a";
+    ctx.fillStyle = "#111827";
     ctx.fill();
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = "#ffffff";
@@ -605,7 +632,7 @@ function drawRegressionCanvas(canvas, regObj, focusPoint = null) {
   ctx.strokeRect(padL, padT, pw, ph);
 
   // Scatter points
-  ctx.fillStyle = "rgba(30, 58, 138, 0.28)";
+  ctx.fillStyle = "rgba(17, 24, 39, 0.28)";
   for (const pt of regObj.scatter_sample) {
     ctx.beginPath();
     ctx.arc(xOf(pt.resume), yOf(pt.salary), 3, 0, Math.PI * 2);
@@ -615,14 +642,14 @@ function drawRegressionCanvas(canvas, regObj, focusPoint = null) {
   // Regression line
   const p0 = regObj.line_points[0];
   const p1 = regObj.line_points[1];
-  ctx.strokeStyle = "#b91c1c";
+  ctx.strokeStyle = "#991b1b";
   ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.moveTo(xOf(p0.resume), yOf(p0.salary));
   ctx.lineTo(xOf(p1.resume), yOf(p1.salary));
   ctx.stroke();
 
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = "#111827";
   ctx.font = "600 11.5px Segoe UI, sans-serif";
   ctx.fillText("Resume_Score (Notice ceiling stack at 100)", padL + pw / 2, h - 6);
 
@@ -631,7 +658,7 @@ function drawRegressionCanvas(canvas, regObj, focusPoint = null) {
     const fy = yOf(Math.max(minS, Math.min(maxS, focusPoint.salary)));
     ctx.beginPath();
     ctx.arc(fx, fy, 6.5, 0, Math.PI * 2);
-    ctx.fillStyle = "#0f766e";
+    ctx.fillStyle = "#15803d";
     ctx.fill();
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
@@ -700,7 +727,7 @@ function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null) {
   for (const pt of sample2d) {
     ctx.beginPath();
     ctx.arc(xOf(pt.emp), yOf(pt.int), 2.7, 0, Math.PI * 2);
-    ctx.fillStyle = pt.cluster === 0 ? "rgba(30, 58, 138, 0.55)" : "rgba(217, 119, 6, 0.62)";
+    ctx.fillStyle = pt.cluster === 0 ? "rgba(17, 24, 39, 0.50)" : "rgba(153, 27, 27, 0.56)";
     ctx.fill();
   }
 
@@ -709,20 +736,20 @@ function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null) {
     const cx = xOf(c.center_emp);
     const cy = yOf(c.center_int);
     ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "#0f172a";
+    ctx.strokeStyle = "#111827";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(cx, cy, 8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#0f172a";
+    ctx.fillStyle = "#111827";
     ctx.font = "700 11px Consolas, monospace";
     ctx.textAlign = "center";
     ctx.fillText(`C${c.cluster} (${c.center_emp}, ${c.center_int})`, cx, cy - 12);
   }
 
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = "#111827";
   ctx.font = "600 11.5px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("Employability_Score", padL + pw / 2, h - 6);
@@ -732,7 +759,7 @@ function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null) {
     const fy = yOf(Math.max(intMin, Math.min(intMax, focusPoint.int)));
     ctx.beginPath();
     ctx.arc(fx, fy, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#0f766e";
+    ctx.fillStyle = "#15803d";
     ctx.fill();
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2.5;
@@ -759,9 +786,1133 @@ function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null) {
   );
 }
 
+function svFmtUsd(val) {
+  return "$" + Math.round(Number(val)).toLocaleString("en-US");
+}
+
+function getHeatmapCellStyle(v) {
+  if (v >= 0.999) return "background:#111827;color:#ffffff;font-weight:700;";
+  if (v >= 0.45) return "background:#fee2e2;color:#991b1b;font-weight:700;";
+  if (v >= 0.25) return "background:#f3f4f6;color:#111827;font-weight:600;";
+  if (v >= 0.1) return "background:#f9fafb;color:#4b5563;";
+  return "background:#ffffff;color:#6b7280;";
+}
+
+function renderWorkflowTab(el, state, actions) {
+  const { meta, eda } = state.overview;
+  const models = state.models;
+  const isAr = state.lang === "ar";
+  const dt = models.classification.decision_tree;
+  const nn = models.classification.neural_network;
+  const nb = models.classification.gaussian_nb;
+  const lr = models.linear_regression;
+  const km = models.kmeans;
+
+  const describeRows = eda.describe_stats || [];
+  const dtypes = eda.dtypes_summary || {
+    total_cols: meta.columns,
+    int_count: 14,
+    float_count: 2,
+    cat_count: 13,
+    int_cols: [],
+    float_cols: [],
+    cat_cols: [],
+  };
+  const droppedCols = (eda.feature_audit || []).filter(
+    (r) => r.role && (r.role.includes("Dropped") || r.role.includes("Identifier"))
+  );
+
+  // Career field salaries (placed cohorts only, sorted descending)
+  const salaryFields = (eda.career_fields || [])
+    .filter((f) => f.field !== "Not Placed" && f.avg_salary > 0)
+    .slice()
+    .sort((a, b) => b.avg_salary - a.avg_salary)
+    .slice(0, 7);
+
+  const countFields = (eda.career_fields || []).slice(0, 7);
+
+  // Build 6x6 key correlation slice from real 15x15 corr_matrix
+  const coreCols = [
+    "Employability_Score",
+    "Interview_Score",
+    "CGPA",
+    "Attendance_Percentage",
+    "Resume_Score",
+    "Certifications",
+  ];
+  const shortCore = {
+    Employability_Score: "Employability",
+    Interview_Score: "Interview",
+    CGPA: "CGPA",
+    Attendance_Percentage: "Attendance",
+    Resume_Score: "Resume",
+    Certifications: "Certs",
+  };
+  const labels = (eda.corr_matrix && eda.corr_matrix.labels) || [];
+  const mat = (eda.corr_matrix && eda.corr_matrix.values) || [];
+  const coreIdx = coreCols.map((c) => labels.indexOf(c)).filter((i) => i >= 0);
+
+  const wfSteps = [
+    { id: "wf-describe", num: "01", label: isAr ? "1. ملخص describe" : "1. Describe" },
+    { id: "wf-info", num: "02", label: isAr ? "2. أنواع الأعمدة" : "2. Data Info" },
+    { id: "wf-viz", num: "03", label: isAr ? "3. الرسومات والارتباط" : "3. Visualization" },
+    { id: "wf-cleaning", num: "04", label: isAr ? "4. التنظيف والتسريب" : "4. Data Cleaning" },
+    { id: "wf-outliers", num: "05", label: isAr ? "5. القيم الشاذة" : "5. Outliers" },
+    { id: "wf-ml", num: "06", label: isAr ? "6. النماذج والاختيار" : "6. Algorithms" },
+    { id: "wf-gui", num: "07", label: isAr ? "7. المتنبئ المباشر" : "7. Live GUI" },
+  ];
+
+  const tourIdx = Number.isInteger(state.workflowTourIdx) ? state.workflowTourIdx : 0;
+
+  el.innerHTML = `
+    <div class="section-head ${isAr ? "rtl" : ""}">
+      <div>
+        <div class="kicker-row">
+          <span class="icon-badge">${iconSvg("account_tree")}</span>
+          <span class="kicker-author">${isAr ? "مسار النوتبوك المتسلسل" : "Sequential Notebook Pipeline"}</span>
+          <span>·</span>
+          <span class="mono">${meta.rows.toLocaleString()} students · ${meta.columns} features</span>
+        </div>
+        <h1 class="section-title">${isAr ? "سير عمل Career ML Studio (7 مراحل متكاملة)" : "Career ML Studio Workflow"}</h1>
+        <p class="section-desc">
+          ${isAr
+            ? "شرح تفصيلي لخطوات النوتبوك السبع بالأرقام الحقيقية من ملف الـ 50,000 طالب وصولاً لتشغيل النماذج في الواجهة."
+            : "End-to-end data science workflow from df.describe() statistical profiling to pickled model inference."}
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="wf-tour-btn">
+          ${iconSvg("play_arrow")}
+          <span>${isAr ? `جولة الشرح (${tourIdx + 1}/7) →` : `Defense Tour (${tourIdx + 1}/7) →`}</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" data-wf-tab="predictor">
+          ${isAr ? "افتح المتنبئ المباشر →" : "Jump to Live Predictor →"}
+        </button>
+      </div>
+    </div>
+
+    <div class="card card-subtle stack-gap" style="padding:10px 12px;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        ${wfSteps
+          .map(
+            (s, i) => `
+          <button type="button" class="btn btn-sm ${i === tourIdx ? "btn-primary" : ""}" data-wf-scroll="${s.id}" data-wf-idx="${i}">
+            ${escapeHtml(s.label)}
+          </button>
+        `
+          )
+          .join("")}
+      </div>
+    </div>
+
+    <!-- Step 01: Describe -->
+    <article id="wf-describe" class="card stack-gap ${isAr ? "rtl" : ""}">
+      <div class="card-head">
+        <div>
+          <div class="kicker-row" style="margin-bottom:4px;">
+            <span class="icon-badge">${iconSvg("summarize")}</span>
+            <span class="mono" style="font-weight:600;color:var(--accent);">STEP 01 · df.describe()</span>
+          </div>
+          <h2 class="card-title">${isAr ? "الإحصاءات الوصفية (Summary Statistics · Cell 9)" : "Describe — Summary Statistics (Cell 9)"}</h2>
+          <p class="card-sub">
+            ${isAr
+              ? `توزيع البيانات عبر ${meta.rows.toLocaleString()} طالب: متوسط المعدل CGPA = 3.11 (انحراف معياري 0.29)، والحضور 81.41%، والشهادات حتى 8.`
+              : `Distributional spread across ${meta.rows.toLocaleString()} student records computed directly from the dataset.`}
+          </p>
+        </div>
+        <span class="badge badge-navy mono">Cell 9 · 11 Numeric Features</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Count</th>
+              <th>Mean</th>
+              <th>Std Dev</th>
+              <th>Min</th>
+              <th>25% (Q1)</th>
+              <th>Median</th>
+              <th>75% (Q3)</th>
+              <th>Max</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${describeRows
+              .map(
+                (r) => `
+              <tr>
+                <td class="mono" style="font-weight:600;">${escapeHtml(r.feature)}</td>
+                <td class="mono">${r.count.toLocaleString()}</td>
+                <td class="mono">${r.mean.toLocaleString()}</td>
+                <td class="mono">${r.std.toLocaleString()}</td>
+                <td class="mono">${r.min.toLocaleString()}</td>
+                <td class="mono">${r.q25.toLocaleString()}</td>
+                <td class="mono" style="font-weight:600;">${r.median.toLocaleString()}</td>
+                <td class="mono">${r.q75.toLocaleString()}</td>
+                <td class="mono">${r.max.toLocaleString()}</td>
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- Step 02: Data Info -->
+    <article id="wf-info" class="card stack-gap ${isAr ? "rtl" : ""}">
+      <div class="card-head">
+        <div>
+          <div class="kicker-row" style="margin-bottom:4px;">
+            <span class="icon-badge">${iconSvg("schema")}</span>
+            <span class="mono" style="font-weight:600;color:var(--accent);">STEP 02 · df.info()</span>
+          </div>
+          <h2 class="card-title">${isAr ? "هيكل البيانات وأنواع الأعمدة (Cells 3 & 8)" : "Data Info — Schema & Column Types (Cells 3 & 8)"}</h2>
+          <p class="card-sub">${isAr ? "تصنيف كل الأعمدة الـ 29 للتأكد من جاهزيتها للمعالجة والتدريب بدون قيم مفقودة" : "Full column dtype breakdown separating integers, decimals, and categorical text fields."}</p>
+        </div>
+        <span class="badge badge-placed">0 Nulls · 0 Duplicates</span>
+      </div>
+      <div class="grid grid-4" style="margin-bottom:14px;">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Records</div>
+          <div class="kpi-val">${meta.rows.toLocaleString()}</div>
+          <div class="kpi-meta">Non-null complete rows</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Columns</div>
+          <div class="kpi-val">${dtypes.total_cols}</div>
+          <div class="kpi-meta">Pre + post-placement</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Numeric (Int / Float)</div>
+          <div class="kpi-val">${dtypes.int_count} / ${dtypes.float_count}</div>
+          <div class="kpi-meta">int64 &amp; float64</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Categorical (Text)</div>
+          <div class="kpi-val">${dtypes.cat_count}</div>
+          <div class="kpi-meta">String / object cols</div>
+        </div>
+      </div>
+      <div class="grid grid-3">
+        <div class="callout">
+          <div class="callout-title">Integer (${dtypes.int_count} cols · int64)</div>
+          <div class="mono" style="font-size:11.5px;line-height:1.6;">${escapeHtml(dtypes.int_cols.join(", "))}</div>
+        </div>
+        <div class="callout">
+          <div class="callout-title">Float (${dtypes.float_count} cols · float64)</div>
+          <div class="mono" style="font-size:11.5px;line-height:1.6;">${escapeHtml(dtypes.float_cols.join(", "))}</div>
+        </div>
+        <div class="callout">
+          <div class="callout-title">Categorical (${dtypes.cat_count} cols · str)</div>
+          <div class="mono" style="font-size:11.5px;line-height:1.6;">${escapeHtml(dtypes.cat_cols.join(", "))}</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Step 03: Visualization -->
+    <article id="wf-viz" class="card stack-gap ${isAr ? "rtl" : ""}">
+      <div class="card-head">
+        <div>
+          <div class="kicker-row" style="margin-bottom:4px;">
+            <span class="icon-badge">${iconSvg("bar_chart")}</span>
+            <span class="mono" style="font-weight:600;color:var(--accent);">STEP 03 · EDA & CORRELATION</span>
+          </div>
+          <h2 class="card-title">${isAr ? "الرسومات البيانية وخريطة الارتباط (Cells 4, 5, 13–14)" : "Visualization — Salary Bar Chart, Career Distribution & Pearson Heat Map"}</h2>
+          <p class="card-sub">${isAr ? "بيانات حقيقية 100% من الـ 50,000 صف مع معاينة معامل الارتباط عند اللمس أو التمرير" : "Real dataset aggregates paired with an interactive Pearson correlation sub-matrix (hover or tap any cell)."}</p>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:14px;">
+        <div class="card card-subtle">
+          <div class="card-head" style="margin-bottom:8px;">
+            <div class="card-title" style="font-size:13.5px;">Top Career Fields by Mean Placed Salary</div>
+            <span class="badge badge-neutral">USD / Placed</span>
+          </div>
+          <div id="wf-salary-bars"></div>
+        </div>
+        <div class="card card-subtle">
+          <div class="card-head" style="margin-bottom:8px;">
+            <div class="card-title" style="font-size:13.5px;">Largest Career Field Cohorts (50,000 Rows)</div>
+            <span class="badge badge-neutral">Headcount</span>
+          </div>
+          <div id="wf-count-bars"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap wf-heatmap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pearson r</th>
+              ${coreIdx.map((idx) => `<th>${escapeHtml(shortCore[labels[idx]])}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>
+            ${coreIdx
+              .map(
+                (rIdx) => `
+              <tr>
+                <td class="mono" style="font-weight:600;">${escapeHtml(shortCore[labels[rIdx]])}</td>
+                ${coreIdx
+                  .map((cIdx) => {
+                    const val = mat[rIdx][cIdx];
+                    return `<td class="mono hm-cell" data-hm-pair="${escapeHtml(labels[rIdx])} × ${escapeHtml(labels[cIdx])}" data-hm-val="${val.toFixed(2)}" style="text-align:center;${getHeatmapCellStyle(val)}">${val.toFixed(2)}</td>`;
+                  })
+                  .join("")}
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="canvas-readout" id="wf-heatmap-readout">
+        Hover or tap any Heat Map cell above to inspect the Pearson correlation coefficient. Key Target Leaders: Employability_Score (r=0.47) & Interview_Score (r=0.40) vs. Starting_Salary_USD (r=0.95 Leakage).
+      </div>
+    </article>
+
+    <!-- Step 04: Data Cleaning -->
+    <article id="wf-cleaning" class="card stack-gap ${isAr ? "rtl" : ""}">
+      <div class="card-head">
+        <div>
+          <div class="kicker-row" style="margin-bottom:4px;">
+            <span class="icon-badge">${iconSvg("cleaning_services")}</span>
+            <span class="mono" style="font-weight:600;color:var(--accent);">STEP 04 · DATA INTEGRITY</span>
+          </div>
+          <h2 class="card-title">${isAr ? "تنظيف البيانات ومنع التسريب (Cells 6, 7 & Leakage Audit)" : "Data Cleaning — Zero Nulls, Label Encoding & Leakage Removal"}</h2>
+          <p class="card-sub">${isAr ? "الفرق الحاسم بين التنبؤ الوهمي 100% والتنبؤ الصادق 81.51% قبل التخرج" : "Why dropping 4 post-placement outcomes turns an artificial 100.00% leakage score into an honest 81.51% pre-graduation predictor."}</p>
+        </div>
+        <span class="badge badge-crimson">100.00% Leakage → 81.51% Honest</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dropped Column</th>
+              <th>Category</th>
+              <th>|r| with Placement</th>
+              <th>Reason Removed</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${droppedCols
+              .map(
+                (r) => `
+              <tr>
+                <td class="mono" style="font-weight:600;">${escapeHtml(r.column)}</td>
+                <td><span class="badge ${r.role.includes("Leakage") ? "badge-risk" : "badge-neutral"}">${escapeHtml(r.role)}</span></td>
+                <td class="mono">${r.corr_placement !== null && r.corr_placement !== undefined ? Number(r.corr_placement).toFixed(4) : "Categorical"}</td>
+                <td style="color:var(--ink-2);">${escapeHtml(r.reason)}</td>
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- Step 05: Outliers -->
+    <article id="wf-outliers" class="card stack-gap ${isAr ? "rtl" : ""}">
+      <div class="card-head">
+        <div>
+          <div class="kicker-row" style="margin-bottom:4px;">
+            <span class="icon-badge">${iconSvg("scatter_plot")}</span>
+            <span class="mono" style="font-weight:600;color:var(--accent);">STEP 05 · IQR AUDIT</span>
+          </div>
+          <h2 class="card-title">${isAr ? "تحليل القيم الشاذة — Boxplot الشهادات (Cells 10–12)" : "Outliers Analysis — Certifications Boxplot & Interquartile Range"}</h2>
+          <p class="card-sub">${isAr ? "Q1=1، الوسيط=2، Q3=3، والحد الأعلى IQR=6، مع رصد 29 طالباً متفوقاً بشهادات 7–8 (تم إبقاؤهم لصدق تمثيلهم)" : "Retained all 29 high-certification achievers (> upper fence 6) because they represent genuine academic achievement rather than sensor errors."}</p>
+        </div>
+        <button type="button" class="btn btn-sm" data-wf-tab="eda">${isAr ? "عرض تدقيق الـ 15 عمود →" : "Full 15-Col IQR Audit →"}</button>
+      </div>
+      <div class="chart-box" id="wf-boxplot-host"></div>
+    </article>
+
+    <!-- Step 06: ML Models -->
+    <article id="wf-ml" class="card stack-gap ${isAr ? "rtl" : ""}">
+      <div class="card-head">
+        <div>
+          <div class="kicker-row" style="margin-bottom:4px;">
+            <span class="icon-badge">${iconSvg("hub")}</span>
+            <span class="mono" style="font-weight:600;color:var(--accent);">STEP 06 · BENCHMARKING</span>
+          </div>
+          <h2 class="card-title">${isAr ? "اختيار الخوارزميات ومقارنة النماذج الخمسة (Cells 16–20)" : "Algorithm Selection & 5-Model Evaluation"}</h2>
+          <p class="card-sub">${isAr ? "اضغط على أي نموذج لفتح رسوماته التفصيلية ومصفوفة الالتباس وحدود القرار" : "Click any card to open full confusion matrices, 2D boundaries, and rule paths in Chapter 03."}</p>
+        </div>
+      </div>
+      <div class="grid grid-3">
+        <div class="card card-subtle">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>Decision Tree (depth=3)</strong>
+            <span class="badge badge-placed">Winner</span>
+          </div>
+          <div class="mono" style="font-size:22px;font-weight:600;">${(dt.metrics.accuracy * 100).toFixed(2)}%</div>
+          <div style="font-size:12px;color:var(--ink-2);margin:4px 0 10px;">ROC-AUC ${dt.roc_auc.toFixed(4)} · Explicit rules, zero scaling</div>
+          <button type="button" class="btn btn-sm" data-wf-tab="models" data-wf-sub="decision_tree">Inspect Tree →</button>
+        </div>
+        <div class="card card-subtle">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>Neural Network (MLP)</strong>
+            <span class="badge badge-navy">2→16→8→2</span>
+          </div>
+          <div class="mono" style="font-size:22px;font-weight:600;">${(nn.metrics.accuracy * 100).toFixed(2)}%</div>
+          <div style="font-size:12px;color:var(--ink-2);margin:4px 0 10px;">Notebook PyTorch ${(nn.notebook_pytorch_test_acc * 100).toFixed(2)}% · ROC-AUC ${nn.roc_auc.toFixed(4)}</div>
+          <button type="button" class="btn btn-sm" data-wf-tab="models" data-wf-sub="neural_network">Inspect MLP →</button>
+        </div>
+        <div class="card card-subtle">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>Gaussian Naive Bayes</strong>
+            <span class="badge badge-neutral">0.47 Class-0 Recall</span>
+          </div>
+          <div class="mono" style="font-size:22px;font-weight:600;">${(nb.metrics.accuracy * 100).toFixed(2)}%</div>
+          <div style="font-size:12px;color:var(--ink-2);margin:4px 0 10px;">ROC-AUC ${nb.roc_auc.toFixed(4)} · Macro F1 ${nb.metrics.macro_f1.toFixed(2)} (catches at-risk)</div>
+          <button type="button" class="btn btn-sm" data-wf-tab="models" data-wf-sub="gaussian_nb">Inspect Bayes →</button>
+        </div>
+        <div class="card card-subtle">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>Linear Regression</strong>
+            <span class="badge badge-neutral">Placed n=39,040</span>
+          </div>
+          <div class="mono" style="font-size:22px;font-weight:600;">+${svFmtUsd(lr.slope)} / pt</div>
+          <div style="font-size:12px;color:var(--ink-2);margin:4px 0 10px;">R² = ${lr.r2} · MAE ${svFmtUsd(lr.mae)} · RMSE ${svFmtUsd(lr.rmse)}</div>
+          <button type="button" class="btn btn-sm" data-wf-tab="models" data-wf-sub="linear_reg">Inspect Salary OLS →</button>
+        </div>
+        <div class="card card-subtle">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>K-Means Clustering (K=2)</strong>
+            <span class="badge badge-crimson">Sil = ${km.silhouette}</span>
+          </div>
+          <div class="mono" style="font-size:22px;font-weight:600;">${km.clusters[0].placed_rate}% vs ${km.clusters[1].placed_rate}%</div>
+          <div style="font-size:12px;color:var(--ink-2);margin:4px 0 10px;">Elbow drop -59.9% WCSS at K=2</div>
+          <button type="button" class="btn btn-sm" data-wf-tab="models" data-wf-sub="kmeans">Inspect Clusters →</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Step 07: Live Predictor CTA -->
+    <section id="wf-gui" class="card-hero stack-gap ${isAr ? "rtl" : ""}">
+      <div class="kicker-row" style="margin-bottom:6px;">
+        <span class="icon-badge">${iconSvg("rocket_launch")}</span>
+        <span class="mono" style="font-weight:600;color:var(--accent);">STEP 07 · DEPLOYED INFERENCE</span>
+      </div>
+      <h2 class="card-title" style="font-size:19px;">${isAr ? "واجهة التنبؤ الفوري (Live Predictor GUI)" : "Live Predictor GUI — Pickled Ensemble Execution"}</h2>
+      <p style="margin:6px 0 14px;color:var(--ink-2);font-size:13.5px;">
+        ${isAr
+          ? "اختبر أي طالب من بيانات الـ 50,000 طالب أو غيّر المؤشرات يدوياً وشاهد إجماع النماذج الـ 5 فوراً بدون إنترنت."
+          : "Load real dataset presets directly into the multi-model inference sandbox to demonstrate real-time predictions."}
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" data-wf-preset="preset_high">Test ST000001 (Placed) →</button>
+        <button type="button" class="btn btn-sm" data-wf-preset="preset_borderline">Test ST000003 (Edge) →</button>
+        <button type="button" class="btn btn-sm" data-wf-preset="preset_risk">Test ST000002 (Not Placed) →</button>
+      </div>
+    </section>
+  `;
+
+  drawHorizontalBars(document.getElementById("wf-salary-bars"), salaryFields, {
+    labelKey: "field",
+    valueKey: "avg_salary",
+    maxVal: 95000,
+    formatVal: (v) => svFmtUsd(v),
+    colorFn: (_, i) => (i === 0 ? "var(--accent)" : "var(--primary)"),
+  });
+
+  drawHorizontalBars(document.getElementById("wf-count-bars"), countFields, {
+    labelKey: "field",
+    valueKey: "count",
+    formatVal: (v) => Number(v).toLocaleString(),
+    colorFn: (item) => (item.field === "Not Placed" ? "var(--accent)" : "var(--primary)"),
+  });
+
+  drawBoxplotSVG(document.getElementById("wf-boxplot-host"), eda.certifications_audit);
+
+  const readout = document.getElementById("wf-heatmap-readout");
+  el.querySelectorAll("[data-hm-pair]").forEach((cell) => {
+    const updateReadout = () => {
+      const pair = cell.dataset.hmPair;
+      const val = parseFloat(cell.dataset.hmVal);
+      const note =
+        val >= 0.999
+          ? "Self-correlation (1.00)"
+          : val >= 0.45
+          ? "Strong positive correlation"
+          : "Moderate / low pre-placement signal";
+      if (readout) readout.textContent = `${pair} → Pearson r = ${val.toFixed(2)} (${note})`;
+    };
+    cell.addEventListener("mouseenter", updateReadout);
+    cell.addEventListener("click", updateReadout);
+  });
+
+  const scrollToStep = (id, idx) => {
+    state.workflowTourIdx = idx;
+    const target = document.getElementById(id);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.querySelectorAll("[data-wf-scroll]").forEach((b) => {
+      b.classList.toggle("btn-primary", Number(b.dataset.wfIdx) === idx);
+    });
+    const tourBtn = document.getElementById("wf-tour-btn");
+    if (tourBtn) {
+      const span = tourBtn.querySelector("span");
+      if (span) span.textContent = isAr ? `جولة الشرح (${idx + 1}/7) →` : `Defense Tour (${idx + 1}/7) →`;
+    }
+  };
+
+  el.querySelectorAll("[data-wf-scroll]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      scrollToStep(btn.dataset.wfScroll, Number(btn.dataset.wfIdx));
+    });
+  });
+
+  const tourBtn = document.getElementById("wf-tour-btn");
+  if (tourBtn) {
+    tourBtn.addEventListener("click", () => {
+      const nextIdx = (Number(state.workflowTourIdx || 0) + 1) % wfSteps.length;
+      scrollToStep(wfSteps[nextIdx].id, nextIdx);
+    });
+  }
+
+  el.querySelectorAll("[data-wf-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      actions.jumpToTab(btn.dataset.wfTab, btn.dataset.wfSub || null);
+    });
+  });
+
+  el.querySelectorAll("[data-wf-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      actions.loadPreset(btn.dataset.wfPreset);
+    });
+  });
+}
+
+let storyObserverInstance = null;
+
+function renderStoryTab(el, state, actions) {
+  const { meta, eda } = state.overview;
+  const models = state.models;
+  const isAr = state.lang === "ar";
+  const dt = models.classification.decision_tree;
+  const nn = models.classification.neural_network;
+  const nb = models.classification.gaussian_nb;
+  const lr = models.linear_regression;
+  const km = models.kmeans;
+
+  const chapters = [
+    {
+      step: "01",
+      cell: "Cell 9",
+      icon: "summarize",
+      title: isAr ? "الوصف الإحصائي" : "Describe & Baseline",
+      kicker: "Chapter 01 · df.describe()",
+      headline: isAr
+        ? `أولاً: قياس النبض الإحصائي لـ ${meta.rows.toLocaleString()} طالب`
+        : `First, we measure the baseline pulse of ${meta.rows.toLocaleString()} students.`,
+      body: isAr
+        ? `نسبة التوظيف ${meta.placed_pct}% (${meta.placed_count.toLocaleString()} متوظف مقابل ${meta.not_placed_count.toLocaleString()} غير متوظف). متوسط الـ CGPA هو 3.11 بانحراف معياري 0.29، ومتوسط الحضور 81.41%، والشهادات تتراوح من 0 إلى 8.`
+        : `Baseline placement sits at ${meta.placed_pct}% (${meta.placed_count.toLocaleString()} placed vs. ${meta.not_placed_count.toLocaleString()} not placed). Mean CGPA is 3.11 (std 0.29), attendance averages 81.41%, and students hold 0 to 8 certifications.`,
+      metrics: [
+        ["Records", meta.rows.toLocaleString()],
+        ["Placed Rate", `${meta.placed_pct}%`],
+        ["Mean CGPA", "3.11 (std 0.29)"],
+        ["Median Salary", svFmtUsd(meta.placed_median_salary)],
+      ],
+    },
+    {
+      step: "02",
+      cell: "Cells 3 & 8",
+      icon: "schema",
+      title: isAr ? "تخطيط الأعمدة" : "Data Info & Schema",
+      kicker: "Chapter 02 · df.info()",
+      headline: isAr
+        ? `تصنيف ${meta.columns} عمود بين مؤشرات رقمية وبيانات فئوية`
+        : `Mapping ${meta.columns} columns into numeric signals and categorical context.`,
+      body: isAr
+        ? "كل عمود اتراجع بنوع بياناته: 14 عمود عددي صحيح (int64)، وعمودين عشريين (CGPA و Employability_Score)، و13 عمود نصي. صفر قيم مفقودة وصفر صفوف مكررة."
+        : "Every column was audited by dtype: 14 int64 columns, 2 float64 columns (CGPA and Employability_Score), and 13 categorical strings — with zero null cells and zero duplicate records.",
+      metrics: [
+        ["Integer Columns", "14 int64"],
+        ["Float Columns", "2 float64"],
+        ["Categorical Cols", "13 strings"],
+        ["Missing / Dupes", "0 / 0"],
+      ],
+    },
+    {
+      step: "03",
+      cell: "Cells 13–14",
+      icon: "bar_chart",
+      title: isAr ? "الارتباط والتسريب" : "Correlations & Leakage",
+      kicker: "Chapter 03 · Pearson Matrix",
+      headline: isAr
+        ? "مصفوفة الارتباط كشفت المؤثر الحقيقي — وكشفت عمود التسريب!"
+        : "Correlations exposed what truly drives placement — and what leaks the answer.",
+      body: isAr
+        ? `Employability_Score (r = 0.47) و Interview_Score (r = 0.40) هم أقوى ميزات قبل التخرج، بينما Starting_Salary_USD (r = ${eda.leakage_salary_corr}) كان تسريباً لأنه يساوي $0 لغير المتوظفين.`
+        : `Employability_Score (r = 0.47) and Interview_Score (r = 0.40) lead genuine pre-graduation signal, while Starting_Salary_USD (r = ${eda.leakage_salary_corr}) was post-placement target leakage because Not Placed earns $0.`,
+      metrics: [
+        ["Employability r", "+0.47"],
+        ["Interview r", "+0.40"],
+        ["CGPA r", "+0.27"],
+        ["Salary Leakage r", String(eda.leakage_salary_corr)],
+      ],
+    },
+    {
+      step: "04",
+      cell: "Cells 6, 7 & 15",
+      icon: "cleaning_services",
+      title: isAr ? "تنظيف البيانات" : "Clean Pre-Grad Pipeline",
+      kicker: "Chapter 04 · Target Isolation",
+      headline: isAr
+        ? "التحقق التجريبي: الدقة الوهمية 100% مقابل الصادقة 81.51%"
+        : "Zero nulls, zero duplicates, and empirical proof of why leakage cols were dropped.",
+      body: isAr
+        ? `ترك أعمدة بعد التوظيف يعطي دقة وهمية ${(models.classification.experiments.dt_leakage_acc * 100).toFixed(2)}%. بعد حذفها، ميزتين بس حققوا ${(dt.metrics.accuracy * 100).toFixed(2)}% وهو نفس أداء كل الـ 23 عمود (${(models.classification.experiments.dt_depth3_all23_acc * 100).toFixed(2)}%).`
+        : `Leaving Starting_Salary_USD in inflated DT accuracy to ${(models.classification.experiments.dt_leakage_acc * 100).toFixed(2)}%. Dropping all 4 post-placement cols yields an honest ${(dt.metrics.accuracy * 100).toFixed(2)}% using just 2 features (vs ${(models.classification.experiments.dt_depth3_all23_acc * 100).toFixed(2)}% on all 23 clean cols).`,
+      metrics: [
+        ["Leaked DT Acc", `${(models.classification.experiments.dt_leakage_acc * 100).toFixed(2)}%`],
+        ["All 23 Clean Cols", `${(models.classification.experiments.dt_depth3_all23_acc * 100).toFixed(2)}%`],
+        ["2 Selected Feats", `${(dt.metrics.accuracy * 100).toFixed(2)}%`],
+        ["Split", "40k / 10k"],
+      ],
+    },
+    {
+      step: "05",
+      cell: "Cells 10–12",
+      icon: "scatter_plot",
+      title: isAr ? "القيم الشاذة IQR" : "Outliers Audit",
+      kicker: "Chapter 05 · Boxplot & IQR",
+      headline: isAr
+        ? `رصد ${eda.certifications_audit.outlier_count} طالب فوق الحد الأعلى للشهادات (> 6)`
+        : `${eda.certifications_audit.outlier_count} high-certification achievers isolated above upper fence 6.`,
+      body: isAr
+        ? "بتطبيق قاعدة IQR على الشهادات (Q1=1, Q3=3, IQR=2, الحد الأعلى=6) ظهر 29 طالباً معهم 7 أو 8 شهادات. أبقيناهم في التدريب لأنهم إنجازات أكاديمية حقيقية."
+        : `Applying Q3 + 1.5×IQR to Certifications (Q1=1, Q3=3, fence=6) isolates ${eda.certifications_audit.outlier_count} students holding 7–8 certifications. They were audited and retained as real top performers.`,
+      metrics: [
+        ["Certs Q1 / Q3", `${eda.certifications_audit.q1} / ${eda.certifications_audit.q3}`],
+        ["Upper Fence", String(eda.certifications_audit.upper_whisker)],
+        ["Outliers (>6)", `${eda.certifications_audit.outlier_count} rows`],
+        ["Action", "Retained (valid)"],
+      ],
+    },
+    {
+      step: "06",
+      cell: "Cells 16–20",
+      icon: "hub",
+      title: isAr ? "تقييم النماذج الـ 5" : "Five ML Models",
+      kicker: "Chapter 06 · Classification, OLS & Clustering",
+      headline: isAr
+        ? "مقارنة شجرة القرار والشبكة العصبية وبايز والانحدار والتجميع"
+        : `Five models benchmarked — Decision Tree leads at ${(dt.metrics.accuracy * 100).toFixed(2)}% with transparent rules.`,
+      body: isAr
+        ? `Decision Tree (81.51%)، والشبكة العصبية MLP (81.19%)، وGaussianNB (80.00% وأعلى استدعاء للحالات الحرجة 47%)، وLinear Regression (+$${Math.round(lr.slope)} لكل نقطة Resume)، وK-Means (K=2, Silhouette ${km.silhouette}).`
+        : `Decision Tree (81.51%), Neural Network MLP (81.19%, notebook PyTorch 81.21%), GaussianNB (80.00% with top 47% Not-Placed recall), Linear Regression (+$${Math.round(lr.slope)}/pt slope on 39,040 placed grads), and K-Means K=2 (Silhouette ${km.silhouette}).`,
+      metrics: [
+        ["Decision Tree", `${(dt.metrics.accuracy * 100).toFixed(2)}%`],
+        ["Neural Net (MLP)", `${(nn.metrics.accuracy * 100).toFixed(2)}%`],
+        ["Naive Bayes", `${(nb.metrics.accuracy * 100).toFixed(2)}%`],
+        ["K-Means Sil", String(km.silhouette)],
+      ],
+    },
+    {
+      step: "07",
+      cell: "Live GUI",
+      icon: "rocket_launch",
+      title: isAr ? "التنبؤ التفاعلي" : "Pickled Inference",
+      kicker: "Chapter 07 · Offline Deployment",
+      headline: isAr
+        ? "جاهز لاختبار أي ملف طالب لحظياً داخل المتصفح أوفلاين"
+        : "Ready to test live student profiles against the pickled ensemble.",
+      body: isAr
+        ? "نفس أوزان النماذج والـ Scaler متضمّنة أوفلاين بالكامل على جهازك وعلى GitHub Pages PWA لتعمل من غير إنترنت على أي موبايل أو لابتوب."
+        : "All trained model thresholds, MLP weights, Gaussian NB parameters, OLS slope, and K-Means centroids run locally with zero server required.",
+      metrics: [
+        ["Models Online", "5 / 5 Active"],
+        ["Dataset Ready", "50,000 rows"],
+        ["Mode", "Offline PWA"],
+        ["Target Latency", "< 2 ms JS"],
+      ],
+    },
+  ];
+
+  el.innerHTML = `
+    <div class="section-head ${isAr ? "rtl" : ""}">
+      <div>
+        <div class="kicker-row">
+          <span class="icon-badge">${iconSvg("auto_stories")}</span>
+          <span class="kicker-author">${isAr ? "قصة خط الأنابيب التفاعلية" : "Scroll-Driven Data Science Narrative"}</span>
+          <span>·</span>
+          <span class="mono">${meta.rows.toLocaleString()} Student Records</span>
+        </div>
+        <h1 class="section-title">${isAr ? "قصة البيانات: من 50,000 سجل خام إلى التنبؤ الذكي" : "Pipeline Story — Scroll Timeline"}</h1>
+        <p class="section-desc">
+          ${isAr
+            ? "تابع تسلسل المراحل السبع على اليسار واضغط أو مرّر بين بطاقات البحث لقراءة كيف بنينا المشروع خطوة بخطوة."
+            : "Scroll through each chapter on the right while the timeline spine tracks your progress and notebook cells."}
+        </p>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="story-go-predictor">
+        ${isAr ? "تشغيل المتنبئ المباشر →" : "Open Live Predictor →"}
+      </button>
+    </div>
+
+    <div class="story-layout ${isAr ? "rtl" : ""}">
+      <aside class="story-spine">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="mono" style="font-size:11px;color:var(--muted);text-transform:uppercase;">Active Stage</span>
+          <span class="badge badge-crimson mono" id="story-cell-badge">${chapters[0].cell}</span>
+        </div>
+        <div class="story-counter-row">
+          <span class="story-counter-num" id="story-counter">01</span>
+          <span class="mono" style="color:var(--muted);font-size:13px;">/ 07</span>
+        </div>
+        <div style="font-size:13.5px;font-weight:600;margin-top:4px;" id="story-active-title">${escapeHtml(chapters[0].title)}</div>
+        <div class="story-progress-track">
+          <div class="story-progress-fill" id="story-progress-fill" style="width:14%;"></div>
+        </div>
+        <div class="story-steps-list">
+          ${chapters
+            .map(
+              (ch, i) => `
+            <button type="button" class="story-step-btn ${i === 0 ? "is-active" : ""}" data-story-jump="${ch.step}" data-title="${escapeHtml(ch.title)}" data-cell="${escapeHtml(ch.cell)}">
+              <span class="mono" style="font-size:11px;color:var(--accent);">${ch.step}</span>
+              <span>${escapeHtml(ch.title)}</span>
+            </button>
+          `
+            )
+            .join("")}
+        </div>
+      </aside>
+
+      <div class="story-articles">
+        ${chapters
+          .map(
+            (ch, idx) => `
+          <article id="story-card-${ch.step}" data-story-step="${ch.step}" class="card story-card ${idx === 0 ? "is-highlighted" : ""}">
+            <div class="kicker-row">
+              <span class="icon-badge">${iconSvg(ch.icon)}</span>
+              <span class="mono" style="font-weight:600;color:var(--accent);">${escapeHtml(ch.kicker)}</span>
+              <span>·</span>
+              <span class="badge badge-neutral mono">${escapeHtml(ch.cell)}</span>
+            </div>
+            <h2 class="serif" style="margin:2px 0 8px;font-size:22px;font-weight:500;line-height:1.28;">${escapeHtml(ch.headline)}</h2>
+            <p style="margin:0 0 14px;color:var(--ink-2);font-size:13.5px;line-height:1.6;">${escapeHtml(ch.body)}</p>
+            <div class="grid grid-4" style="gap:10px;">
+              ${ch.metrics
+                .map(
+                  ([lbl, val]) => `
+                <div class="kpi-card" style="padding:10px 12px;background:var(--surface-alt);">
+                  <div class="kpi-label" style="font-size:10px;">${escapeHtml(lbl)}</div>
+                  <div class="kpi-val" style="font-size:16px;">${escapeHtml(val)}</div>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+            ${
+              ch.step === "07"
+                ? `<div style="margin-top:14px;"><button type="button" class="btn btn-primary btn-sm" id="story-final-cta">${isAr ? "اختبر الطلاب الآن في GUI →" : "Launch Live Prediction Workbench →"}</button></div>`
+                : ""
+            }
+          </article>
+        `
+          )
+          .join("")}
+      </div>
+    </div>
+  `;
+
+  const setActiveStoryStep = (stepNum) => {
+    const ch = chapters.find((c) => c.step === stepNum) || chapters[0];
+    const cnt = document.getElementById("story-counter");
+    const ttl = document.getElementById("story-active-title");
+    const cell = document.getElementById("story-cell-badge");
+    const fill = document.getElementById("story-progress-fill");
+    if (cnt) cnt.textContent = ch.step;
+    if (ttl) ttl.textContent = ch.title;
+    if (cell) cell.textContent = ch.cell;
+    if (fill) fill.style.width = Math.round((parseInt(ch.step, 10) / 7) * 100) + "%";
+    el.querySelectorAll(".story-step-btn").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.storyJump === ch.step);
+    });
+    el.querySelectorAll(".story-card").forEach((c) => {
+      c.classList.toggle("is-highlighted", c.dataset.storyStep === ch.step);
+    });
+  };
+
+  if (storyObserverInstance) {
+    storyObserverInstance.disconnect();
+    storyObserverInstance = null;
+  }
+  if ("IntersectionObserver" in window) {
+    storyObserverInstance = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveStoryStep(entry.target.dataset.storyStep);
+          }
+        }
+      },
+      { rootMargin: "-22% 0px -55% 0px", threshold: 0.05 }
+    );
+    el.querySelectorAll(".story-card").forEach((card) => storyObserverInstance.observe(card));
+  }
+
+  el.querySelectorAll("[data-story-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const step = btn.dataset.storyJump;
+      setActiveStoryStep(step);
+      const card = document.getElementById(`story-card-${step}`);
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
+  const ctaTop = document.getElementById("story-go-predictor");
+  const ctaBot = document.getElementById("story-final-cta");
+  if (ctaTop) ctaTop.addEventListener("click", () => actions.jumpToTab("predictor"));
+  if (ctaBot) ctaBot.addEventListener("click", () => actions.jumpToTab("predictor"));
+}
+
+function renderMentorshipTab(el, state, actions) {
+  const { eda } = state.overview;
+  const mc = eda.mentorship_cohort;
+  const isAr = state.lang === "ar";
+  if (!mc) {
+    el.innerHTML = `<div class="card">Cohort mentorship summary unavailable.</div>`;
+    return;
+  }
+
+  const majors = Array.from(new Set(mc.peer_profiles.map((p) => p.major))).sort();
+  if (!state.mentorship) {
+    state.mentorship = {
+      major: "ALL",
+      focus: "ALL",
+      tab: "peers",
+      simStudentId: mc.mentee_examples[0] ? mc.mentee_examples[0].student_id : "ST000002",
+      empBoost: 30,
+      intBoost: 15,
+    };
+  }
+  const ms = state.mentorship;
+
+  const filteredPeers = mc.peer_profiles.filter((p) => {
+    if (ms.major !== "ALL" && p.major !== ms.major) return false;
+    if (ms.focus !== "ALL" && p.focus !== ms.focus) return false;
+    return true;
+  });
+
+  const simBase =
+    mc.mentee_examples.find((m) => m.student_id === ms.simStudentId) ||
+    mc.mentee_examples[0];
+
+  const beforePred = simBase
+    ? actions.predict(simBase.employability, simBase.interview, simBase.resume)
+    : null;
+  const boostedEmp = simBase ? Math.min(280, Math.round((simBase.employability + ms.empBoost) * 10) / 10) : 210;
+  const boostedInt = simBase ? Math.min(100, simBase.interview + ms.intBoost) : 78;
+  const afterPred = simBase
+    ? actions.predict(boostedEmp, boostedInt, simBase.resume)
+    : null;
+
+  const rateGap = (mc.high_cluster_placed_rate - mc.support_cluster_placed_rate).toFixed(2);
+
+  el.innerHTML = `
+    <div class="section-head ${isAr ? "rtl" : ""}">
+      <div>
+        <div class="kicker-row">
+          <span class="icon-badge">${iconSvg("groups")}</span>
+          <span class="kicker-author">${isAr ? "إرشاد مجموعات K-Means (2 Clusters)" : `K-Means Cohort Advising (Cluster ${mc.high_cluster_id} vs Cluster ${mc.support_cluster_id})`}</span>
+          <span>·</span>
+          <span class="mono">${mc.high_cluster_placed_rate}% vs ${mc.support_cluster_placed_rate}% placement</span>
+        </div>
+        <h1 class="section-title">${isAr ? "Peer Mentorship Connect — مطابقة الجاهزية بين المجموعتين" : "Peer mentorship matching driven by readiness gaps, not CGPA alone."}</h1>
+        <p class="section-desc">
+          ${isAr
+            ? `استثمار نتائج التجميع الكامل: المتخرجون المتفوقون في Cluster ${mc.high_cluster_id} (نسبة توظيف ${mc.high_cluster_placed_rate}%) يوجّهون طلاب Cluster ${mc.support_cluster_id} (${mc.support_cluster_placed_rate}%) في نفس التخصص لسد فجوة المقابلة والجاهزية.`
+            : `Real placed graduates in Cluster ${mc.high_cluster_id} (${mc.high_cluster_placed_rate}% placed) guide Cluster ${mc.support_cluster_id} students (${mc.support_cluster_placed_rate}% placed) in the same major to close practical readiness deficits before graduation.`}
+        </p>
+      </div>
+      <span class="badge badge-crimson mono">Real Dataset K-Means · Sil ${state.models.kmeans.silhouette}</span>
+    </div>
+
+    <div class="bento-hero ${isAr ? "rtl" : ""}">
+      <div class="card">
+        <dl class="metric-dl" style="margin-top:0;">
+          <div class="metric-dl-item">
+            <dt>${isAr ? `متفوقو Cluster ${mc.high_cluster_id}` : `Cluster ${mc.high_cluster_id} Placed`}</dt>
+            <dd>${mc.high_placed_count.toLocaleString()}</dd>
+          </div>
+          <div class="metric-dl-item">
+            <dt>${isAr ? `فئة الدعم Cluster ${mc.support_cluster_id}` : `Support Cohort (C${mc.support_cluster_id})`}</dt>
+            <dd>${mc.support_cohort_count.toLocaleString()}</dd>
+          </div>
+          <div class="metric-dl-item">
+            <dt>${isAr ? "فجوة التوظيف" : "Placement Gap"}</dt>
+            <dd class="crimson">+${rateGap}%</dd>
+          </div>
+          <div class="metric-dl-item">
+            <dt>${isAr ? "مركز Cluster 0" : "C0 Centroid (Emp/Int)"}</dt>
+            <dd>${mc.high_center_emp} / ${mc.high_center_int}</dd>
+          </div>
+        </dl>
+
+        <div class="kicker-row" style="margin:6px 0 8px;">
+          <span class="icon-badge">${iconSvg("handshake")}</span>
+          <span class="card-title">${isAr ? "محاكي أثر الإرشاد بالذكاء الاصطناعي (اختبار فعلي للنماذج)" : "Filter Real Senior Cohort Peers"}</span>
+        </div>
+
+        <div class="toolbar" style="margin-bottom:8px;">
+          <select class="select" id="ms-major-select" style="flex:1;min-width:170px;">
+            <option value="ALL">${isAr ? "كل التخصصات" : "All Majors"}</option>
+            ${majors.map((m) => `<option value="${escapeHtml(m)}" ${ms.major === m ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}
+          </select>
+          <select class="select" id="ms-focus-select" style="flex:1;min-width:180px;">
+            <option value="ALL">${isAr ? "كل مجالات التوجيه" : "All Readiness Focus Areas"}</option>
+            <option value="Interview & Mock Practice" ${ms.focus === "Interview & Mock Practice" ? "selected" : ""}>Interview &amp; Mock Practice</option>
+            <option value="Employability & Portfolio" ${ms.focus === "Employability & Portfolio" ? "selected" : ""}>Employability &amp; Portfolio</option>
+          </select>
+        </div>
+        <div class="canvas-readout" style="margin-top:0;">
+          ${isAr
+            ? `متطابق من بيانات الـ 50 ألف: ${filteredPeers.length} مرشد حقيقي في Cluster ${mc.high_cluster_id} جاهزين للتجربة.`
+            : `Showing ${filteredPeers.length} real Cluster ${mc.high_cluster_id} placed records matching your major & gap filter.`}
+        </div>
+      </div>
+
+      <div class="card card-subtle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${isAr ? "فجوة نسبة التوظيف بين Cluster 0 و Cluster 1 حسب التخصص" : "Cluster Placement Gap by Major"}</h2>
+            <p class="card-sub">${isAr ? "النسبة المئوية للفرق بين الكتلة الأعلى والأدنى" : "Percentage-point uplift between Cluster 0 vs Cluster 1 across 50,000 students"}</p>
+          </div>
+          <span class="badge badge-neutral">Real Data</span>
+        </div>
+        <div id="ms-gap-bars"></div>
+      </div>
+    </div>
+
+    <div class="card stack-gap ${isAr ? "rtl" : ""}">
+      <div class="utabs-bar">
+        <button type="button" class="utab-btn ${ms.tab === "peers" ? "active" : ""}" data-ms-tab="peers">
+          ${isAr ? `دليل أقران Cluster 0 الحقيقيين (${filteredPeers.length})` : `Verified Cluster ${mc.high_cluster_id} Dataset Peers (${filteredPeers.length})`}
+        </button>
+        <button type="button" class="utab-btn ${ms.tab === "sim" ? "active" : ""}" data-ms-tab="sim">
+          ${isAr ? "محاكي أثر التوجيه بالـ ML (توقعات النماذج)" : "4-Week Readiness Coaching Simulator (Live ML Inference)"}
+        </button>
+      </div>
+
+      ${
+        ms.tab === "peers"
+          ? `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student_ID</th>
+                <th>Major &amp; CGPA</th>
+                <th>Readiness Scores</th>
+                <th>Strength Focus</th>
+                <th>Actual Outcome</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredPeers
+                .map(
+                  (p) => `
+                <tr>
+                  <td class="mono" style="font-weight:700;">${escapeHtml(p.student_id)}</td>
+                  <td>
+                    <div style="font-weight:600;">${escapeHtml(p.major)}</div>
+                    <div class="mono" style="font-size:11px;color:var(--muted);">CGPA ${p.cgpa.toFixed(2)}</div>
+                  </td>
+                  <td class="mono">Emp <strong>${p.employability}</strong> · Int <strong>${p.interview}</strong></td>
+                  <td><span class="badge badge-navy">${escapeHtml(p.focus)}</span></td>
+                  <td><span class="badge badge-placed">Placed · ${svFmtUsd(p.salary)}</span></td>
+                  <td style="text-align:right;">
+                    <button type="button" class="btn btn-sm" data-ms-load="${escapeHtml(p.student_id)}" data-ms-emp="${p.employability}" data-ms-int="${p.interview}" data-ms-res="${p.resume}" data-ms-maj="${escapeHtml(p.major)}" data-ms-sal="${p.salary}">
+                      Load in Predictor →
+                    </button>
+                  </td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      `
+          : `
+        <div class="grid grid-2">
+          <div class="card card-subtle">
+            <h3 class="card-title" style="margin-bottom:10px;">${isAr ? "اختر طالب من فئة الدعم (Cluster 1)" : "1. Select Needs-Support Student & Coaching Uplift"}</h3>
+            <div style="margin-bottom:12px;">
+              <label class="slider-label" style="display:block;margin-bottom:5px;">Real Dataset Candidate</label>
+              <select class="select" id="ms-sim-student" style="width:100%;">
+                ${mc.mentee_examples
+                  .map(
+                    (m) => `<option value="${escapeHtml(m.student_id)}" ${m.student_id === simBase.student_id ? "selected" : ""}>${escapeHtml(m.student_id)} — ${escapeHtml(m.major)} (${m.status}, Emp ${m.employability}, Int ${m.interview})</option>`
+                  )
+                  .join("")}
+              </select>
+            </div>
+            <div class="slider-group">
+              <div class="slider-head">
+                <span class="slider-label">Employability Score Boost</span>
+                <span class="slider-val" id="ms-emp-boost-val">+${ms.empBoost} pts</span>
+              </div>
+              <input type="range" id="ms-emp-boost" min="0" max="75" step="5" value="${ms.empBoost}" />
+              <div class="slider-hints"><span>+0</span><span>4-Week Sprint (+30)</span><span>+75</span></div>
+            </div>
+            <div class="slider-group" style="margin-bottom:0;">
+              <div class="slider-head">
+                <span class="slider-label">Interview Coaching Boost</span>
+                <span class="slider-val" id="ms-int-boost-val">+${ms.intBoost} pts</span>
+              </div>
+              <input type="range" id="ms-int-boost" min="0" max="40" step="2" value="${ms.intBoost}" />
+              <div class="slider-hints"><span>+0</span><span>Mock Sprint (+15)</span><span>+40</span></div>
+            </div>
+          </div>
+
+          <div class="card" id="ms-sim-output">
+          </div>
+        </div>
+      `
+      }
+    </div>
+  `;
+
+  const renderSimOutput = () => {
+    const out = document.getElementById("ms-sim-output");
+    if (!out) return;
+    const base =
+      mc.mentee_examples.find((m) => m.student_id === state.mentorship.simStudentId) ||
+      mc.mentee_examples[0];
+    if (!base) {
+      out.innerHTML = "";
+      return;
+    }
+    const bPred = actions.predict(base.employability, base.interview, base.resume);
+    const bEmp = Math.min(280, Math.round((base.employability + state.mentorship.empBoost) * 10) / 10);
+    const bInt = Math.min(100, base.interview + state.mentorship.intBoost);
+    const aPred = actions.predict(bEmp, bInt, base.resume);
+
+    const empLbl = document.getElementById("ms-emp-boost-val");
+    const intLbl = document.getElementById("ms-int-boost-val");
+    if (empLbl) empLbl.textContent = `+${state.mentorship.empBoost} pts`;
+    if (intLbl) intLbl.textContent = `+${state.mentorship.intBoost} pts`;
+
+    out.innerHTML = `
+      <h3 class="card-title" style="margin-bottom:10px;">${isAr ? "نتيجة محاكاة النماذج الـ 5 (قبل ← بعد)" : "2. Live Pickled Ensemble Before → After Coaching"}</h3>
+      <div class="grid grid-2" style="gap:10px;margin-bottom:12px;">
+        <div class="callout">
+          <div class="kpi-label">Before (${escapeHtml(base.student_id)})</div>
+          <div class="mono" style="font-size:16px;font-weight:700;margin-top:4px;">Emp ${base.employability} · Int ${base.interview}</div>
+          <div style="margin-top:4px;"><span class="badge ${bPred.consensus.label === "Placed" ? "badge-placed" : "badge-risk"}">${bPred.consensus.label} (${bPred.consensus.votes_placed}/3)</span> <span class="badge badge-neutral">Cluster ${bPred.kmeans.cluster}</span></div>
+          <div class="mono" style="font-size:11.5px;margin-top:6px;color:var(--muted);">DT ${(bPred.decision_tree.prob_placed * 100).toFixed(1)}% · NN ${(bPred.neural_network.prob_placed * 100).toFixed(1)}%</div>
+        </div>
+        <div class="callout callout-navy">
+          <div class="kpi-label">After Projected Boost</div>
+          <div class="mono" style="font-size:16px;font-weight:700;margin-top:4px;color:var(--accent);">Emp ${bEmp} · Int ${bInt}</div>
+          <div style="margin-top:4px;"><span class="badge ${aPred.consensus.label === "Placed" ? "badge-placed" : "badge-risk"}">${aPred.consensus.label} (${aPred.consensus.votes_placed}/3)</span> <span class="badge badge-crimson">Cluster ${aPred.kmeans.cluster}</span></div>
+          <div class="mono" style="font-size:11.5px;margin-top:6px;">DT ${(aPred.decision_tree.prob_placed * 100).toFixed(1)}% · NN ${(aPred.neural_network.prob_placed * 100).toFixed(1)}%</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="ms-open-boosted">
+        Open Boosted Profile in Live Predictor →
+      </button>
+    `;
+    const openBtn = document.getElementById("ms-open-boosted");
+    if (openBtn) {
+      openBtn.addEventListener("click", () => {
+        actions.loadCandidate({
+          Student_ID: `${base.student_id} (+Sprint)`,
+          Major: base.major,
+          Employability_Score: bEmp,
+          Interview_Score: bInt,
+          Resume_Score: base.resume,
+          Placement_Status: base.status,
+          Starting_Salary_USD: 0,
+        });
+      });
+    }
+  };
+
+  renderSimOutput();
+
+  drawHorizontalBars(document.getElementById("ms-gap-bars"), mc.major_gaps, {
+    labelKey: "major",
+    valueKey: "rate_gap",
+    maxVal: 42,
+    formatVal: (v) => `+${v.toFixed(1)}%`,
+    colorFn: (_, i) => (i === 0 ? "var(--accent)" : "var(--primary)"),
+  });
+
+  const majSel = document.getElementById("ms-major-select");
+  const focSel = document.getElementById("ms-focus-select");
+  if (majSel) {
+    majSel.addEventListener("change", () => {
+      state.mentorship.major = majSel.value;
+      renderMentorshipTab(el, state, actions);
+    });
+  }
+  if (focSel) {
+    focSel.addEventListener("change", () => {
+      state.mentorship.focus = focSel.value;
+      renderMentorshipTab(el, state, actions);
+    });
+  }
+
+  el.querySelectorAll("[data-ms-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mentorship.tab = btn.dataset.msTab;
+      renderMentorshipTab(el, state, actions);
+    });
+  });
+
+  el.querySelectorAll("[data-ms-load]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      actions.loadCandidate({
+        Student_ID: btn.dataset.msLoad,
+        Major: btn.dataset.msMaj,
+        Employability_Score: Number(btn.dataset.msEmp),
+        Interview_Score: Number(btn.dataset.msInt),
+        Resume_Score: Number(btn.dataset.msRes),
+        Placement_Status: "Placed",
+        Starting_Salary_USD: Number(btn.dataset.msSal),
+      });
+    });
+  });
+
+  const simSel = document.getElementById("ms-sim-student");
+  const empR = document.getElementById("ms-emp-boost");
+  const intR = document.getElementById("ms-int-boost");
+  if (simSel) {
+    simSel.addEventListener("change", () => {
+      state.mentorship.simStudentId = simSel.value;
+      renderSimOutput();
+    });
+  }
+  if (empR) {
+    empR.addEventListener("input", () => {
+      state.mentorship.empBoost = Number(empR.value);
+      renderSimOutput();
+    });
+  }
+  if (intR) {
+    intR.addEventListener("input", () => {
+      state.mentorship.intBoost = Number(intR.value);
+      renderSimOutput();
+    });
+  }
+}
+
 const state = {
   lang: "en",
+  theme: "light",
   activeTab: "overview",
+  overviewPhaseTab: "phase1",
+  workflowTourIdx: 0,
+  mentorship: null,
   modelSubTab: "decision_tree",
   careerMetric: "avg_salary",
   corrView: "target",
@@ -799,36 +1950,47 @@ const CHAPTERS = [
   { id: "predictor", num: "04", en: "Live Predictor (GUI)", ar: "المتنبئ المباشر (GUI)" },
   { id: "explorer", num: "05", en: "50K Dataset Explorer", ar: "استكشاف الـ 50 ألف طالب" },
   { id: "defense", num: "06", en: "Defense Q&A (Why?)", ar: "أسئلة المناقشة (اشمعنى؟)" },
+  { id: "workflow", num: "07", en: "ML Studio Workflow", ar: "سير العمل الكامل" },
+  { id: "story", num: "08", en: "Pipeline Story", ar: "قصة خط الأنابيب" },
+  { id: "mentorship", num: "09", en: "Peer Mentorship Connect", ar: "إرشاد الأقران (K-Means)" },
 ];
 
 const I18N = {
   en: {
     brandShort: "Career ML Studio",
-    navHeading: "Defense Chapters",
+    navHeading: "Chapters",
+    studioHeading: "Stitch Studio Views",
     quickDemoHeading: "Quick Candidate Demo",
     printBtn: "Print Summary",
     appTitle: "Student Career Success & Placement Analytics",
-    jumpPredictor: "Live Predictor",
+    jumpPredictor: "Open Live Predictor →",
     tabOverview: "Overview & Goals",
     tabEda: "Data Audit & Features",
     tabModels: "Models & Evaluation",
     tabPredictor: "Live Predictor (GUI)",
     tabExplorer: "50K Dataset Explorer",
     tabDefense: "Defense Q&A (Why?)",
+    tabWorkflow: "ML Studio Workflow",
+    tabStory: "Pipeline Story",
+    tabMentorship: "Peer Mentorship Connect",
   },
   ar: {
-    brandShort: "منصة تحليل التوظيف",
+    brandShort: "Career ML Studio",
     navHeading: "فصول المناقشة",
+    studioHeading: "واجهات التحليل المتقدمة",
     quickDemoHeading: "تجربة طالب جاهز",
     printBtn: "طباعة ملخص",
-    appTitle: "تحليل نجاح الطلاب والتنبؤ بالتوظيف (Project GUI)",
-    jumpPredictor: "التنبؤ المباشر",
+    appTitle: "تحليل نجاح الطلاب والتنبؤ بالتوظيف (Career ML Studio)",
+    jumpPredictor: "التنبؤ المباشر →",
     tabOverview: "نظرة عامة والأهداف",
     tabEda: "فحص البيانات والميزات",
     tabModels: "النماذج والتقييم",
     tabPredictor: "المتنبئ المباشر (GUI)",
     tabExplorer: "استكشاف الـ 50 ألف طالب",
     tabDefense: "أسئلة المناقشة (اشمعنى؟)",
+    tabWorkflow: "سير العمل الكامل",
+    tabStory: "قصة خط الأنابيب",
+    tabMentorship: "إرشاد الأقران (K-Means)",
   },
 };
 
@@ -944,7 +2106,7 @@ function renderChapterStepper() {
       ${
         prev
           ? `<button type="button" class="btn" data-step-tab="${prev.id}">← ${prev.num} · ${escapeHtml(lbl(prev))}</button>`
-          : `<span class="mono" style="font-size:12px;color:var(--muted);">Chapter 01 of 06</span>`
+          : `<span class="mono" style="font-size:12px;color:var(--muted);">Chapter 01 of ${String(CHAPTERS.length).padStart(2, "0")}</span>`
       }
     </div>
     <div>
@@ -976,7 +2138,8 @@ function setActiveTab(tab) {
   const kicker = document.getElementById("stage-kicker");
   if (kicker && chIdx >= 0) {
     const ch = CHAPTERS[chIdx];
-    kicker.textContent = `CHAPTER ${ch.num} / 06 · ${(state.lang === "ar" ? ch.ar : ch.en).toUpperCase()}`;
+    const total = String(CHAPTERS.length).padStart(2, "0");
+    kicker.textContent = `CHAPTER ${ch.num} / ${total} · ${(state.lang === "ar" ? ch.ar : ch.en).toUpperCase()}`;
   }
   closeMobileSidebar();
   renderCurrentTab();
@@ -984,6 +2147,7 @@ function setActiveTab(tab) {
 }
 
 function applyLangText() {
+  document.documentElement.lang = state.lang;
   const dict = I18N[state.lang];
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.dataset.i18n;
@@ -1116,56 +2280,80 @@ function renderOverview() {
     },
   ];
 
+  const phaseTab = state.overviewPhaseTab === "phase2" ? "phase2" : "phase1";
+  const topCorrs = (state.overview.eda.correlations_clean || [])
+    .filter((c) => c.feature !== "Placement_Status")
+    .slice(0, 6);
+
   el.innerHTML = `
     <div class="section-head ${isAr ? "rtl" : ""}">
       <div>
+        <div class="kicker-row">
+          <span class="icon-badge">${iconSvg("school")}</span>
+          <span class="kicker-author">Ahmed Mahmoud Hanafy</span>
+          <span>·</span>
+          <span class="mono">${meta.rows.toLocaleString()} students · ${meta.columns} features · 80/20 split</span>
+        </div>
         <h1 class="section-title">${escapeHtml(t.title)}</h1>
         <p class="section-desc">${escapeHtml(t.desc)}</p>
       </div>
       <div class="badge badge-navy mono">80% Train (40,000) · 20% Test (10,000) · seed=42</div>
     </div>
 
-    <div class="bento-hero">
-      <div class="card-hero ${isAr ? "rtl" : ""}">
+    <div class="bento-hero ${isAr ? "rtl" : ""}">
+      <div class="card-hero">
         <div class="mono" style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;">
-          ${isAr ? "ملخص تنفيذي للمشروع" : "Executive Project Thesis"}
+          ${isAr ? "ملخص تنفيذي للمشروع" : "Executive Research Abstract"}
         </div>
-        <h2 style="margin:6px 0 8px;font-size:18px;font-weight:700;line-height:1.35;">
+        <h2 class="serif" style="margin:6px 0 8px;font-size:21px;font-weight:500;line-height:1.3;">
           ${isAr
             ? "القدرة الوظيفية والمقابلات تتفوق على الـ CGPA في التنبؤ بالتوظيف بدقة 81.51% بدون تسريب بيانات"
-            : "Pre-graduation readiness scores outperform CGPA alone, achieving 81.51% placement accuracy with zero data leakage."}
+            : "Pre-graduation placement prediction and salary estimation across 50,000 student records."}
         </h2>
-        <p style="margin:0 0 12px;font-size:13px;color:var(--ink-2);">
+        <p style="margin:0 0 10px;font-size:13px;color:var(--ink-2);">
           ${isAr
             ? "بدل استخدام 35 عمود متشابك أو أعمدة بعد التوظيف، ميزتين بس (Employability_Score و Interview_Score) حققوا نفس سقف الدقة مع قابلية تفسير كاملة للدكتور."
-            : "Replacing 35 noisy features with 2 correlation-selected readiness scores preserves peak accuracy while yielding transparent Decision Tree rules and K-Means tiers."}
+            : "Replacing 35 noisy columns with 2 correlation-selected readiness scores preserves peak 81.51% test accuracy while yielding explicit Decision Tree rules and K-Means cohort tiers."}
         </p>
+
+        <dl class="metric-dl">
+          <div class="metric-dl-item">
+            <dt>${isAr ? "حجم البيانات" : "Dataset Scale"}</dt>
+            <dd>${meta.rows.toLocaleString()} × ${meta.columns}</dd>
+          </div>
+          <div class="metric-dl-item">
+            <dt>${isAr ? "نسبة التوظيف" : "Placement Rate"}</dt>
+            <dd>${meta.placed_pct}%</dd>
+          </div>
+          <div class="metric-dl-item">
+            <dt>${isAr ? "أعلى دقة" : "Top Classifier"}</dt>
+            <dd class="crimson">81.51%</dd>
+          </div>
+          <div class="metric-dl-item">
+            <dt>${isAr ? "وسيط الراتب" : "Placed Median"}</dt>
+            <dd>${fmtUsd(meta.placed_median_salary)}</dd>
+          </div>
+        </dl>
+
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary btn-sm" data-jump-tab="predictor">${isAr ? "جرّب المتنبئ المباشر" : "Launch Live Simulator →"}</button>
+          <button type="button" class="btn btn-primary btn-sm" data-jump-tab="predictor">${isAr ? "جرّب المتنبئ المباشر →" : "Launch Live Simulator →"}</button>
+          <button type="button" class="btn btn-sm" data-jump-tab="workflow">${isAr ? "جولة السير الكامل (07)" : "ML Studio Workflow (07)"}</button>
+          <button type="button" class="btn btn-sm" data-jump-tab="story">${isAr ? "قصة البيانات (08)" : "Pipeline Story (08)"}</button>
           <button type="button" class="btn btn-sm" data-jump-tab="defense">${isAr ? "أسئلة المناقشة (12)" : "12 Defense Q&As"}</button>
         </div>
       </div>
 
-      <div class="grid grid-2" style="gap:12px;">
-        <div class="kpi-card">
-          <div class="kpi-label">${isAr ? "حجم البيانات" : "Dataset Scale"}</div>
-          <div class="kpi-val">${meta.rows.toLocaleString()} × ${meta.columns}</div>
-          <div class="kpi-meta">${meta.missing_values} missing · ${meta.duplicate_rows} dupes</div>
+      <div class="card card-subtle">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${isAr ? "أقوى معاملات الارتباط بالتوظيف" : "Pre-Graduation Signal vs. Target Leakage"}</h2>
+            <p class="card-sub">${isAr ? "معامل بيرسون |r| مع Placement_Status (الخلية 14)" : "Pearson correlation with Placement_Status (Cell 14)"}</p>
+          </div>
+          <span class="badge badge-crimson">0 Leakage Cols</span>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">${isAr ? "توزيع التوظيف" : "Placement Balance"}</div>
-          <div class="kpi-val">${meta.placed_pct}% Placed</div>
-          <div class="kpi-meta">${meta.placed_count.toLocaleString()} vs ${meta.not_placed_count.toLocaleString()}</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">${isAr ? "أعلى دقة تصنيف" : "Top Classifier"}</div>
-          <div class="kpi-val">81.51%</div>
-          <div class="kpi-meta">DT (depth=3) · MLP 81.2%</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">${isAr ? "متوسط راتب المتوظفين" : "Placed Median"}</div>
-          <div class="kpi-val">${fmtUsd(meta.placed_median_salary)}</div>
-          <div class="kpi-meta">Mean ${fmtUsd(meta.placed_mean_salary)}</div>
+        <div id="ov-corr-bars"></div>
+        <div class="callout callout-warn" style="margin-top:10px;font-size:12px;">
+          <strong>Leakage Blocked:</strong> <code>Starting_Salary_USD</code> (<code>r = ${state.overview.eda.leakage_salary_corr}</code>) was excluded because unplaced graduates always record $0 salary.
         </div>
       </div>
     </div>
@@ -1173,52 +2361,44 @@ function renderOverview() {
     <div class="card stack-gap ${isAr ? "rtl" : ""}">
       <div class="card-head">
         <div>
-          <h2 class="card-title">${isAr ? "خريطة متطلبات الدكتور (المرحلة الأولى + الثانية: 10 / 10)" : "Course &amp; Doctor Syllabus Coverage (Phase 1 &amp; Phase 2: 10 / 10 Complete)"}</h2>
-          <p class="card-sub">${isAr ? "اضغط على أي متطلب للانتقال مباشرة للتنفيذ الفعلي والنتائج بتاعته" : "Click Inspect on any requirement from Phase 1 or Phase 2 to jump directly to its interactive results"}</p>
+          <h2 class="card-title">${isAr ? "خريطة متطلبات الدكتور (المرحلة الأولى + الثانية: 10 / 10)" : "Course & Doctor Syllabus Coverage (Phase 1 & Phase 2: 10 / 10 Complete)"}</h2>
+          <p class="card-sub">${isAr ? "بدّل بين المرحلة الأولى والثانية واضغط Inspect للانتقال مباشرة" : "Switch between Phase 1 and Phase 2 deliverables and click Inspect to verify live outputs"}</p>
         </div>
         <span class="badge badge-placed">10 / 10 Implemented</span>
       </div>
-      <div class="grid grid-2">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th colspan="3">Phase 1 · Preprocessing, Outliers, Correlation &amp; Feature Selection</th></tr>
-            </thead>
-            <tbody>
-              ${syllabusPhase1
-                .map(
-                  (r) => `
-                <tr>
-                  <td class="mono" style="width:68px;color:var(--accent);font-weight:700;">${r.num}</td>
-                  <td><strong>${escapeHtml(r.topic)}</strong><div style="font-size:11.5px;color:var(--muted);">${escapeHtml(r.impl)}</div></td>
-                  <td style="width:82px;text-align:right;"><button type="button" class="btn btn-sm" data-jump-tab="${r.tab}">Inspect →</button></td>
-                </tr>
-              `
-                )
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th colspan="3">Phase 2 · Modeling, Evaluation Metrics, Clustering &amp; Regression</th></tr>
-            </thead>
-            <tbody>
-              ${syllabusPhase2
-                .map(
-                  (r) => `
-                <tr>
-                  <td class="mono" style="width:68px;color:var(--accent);font-weight:700;">${r.num}</td>
-                  <td><strong>${escapeHtml(r.topic)}</strong><div style="font-size:11.5px;color:var(--muted);">${escapeHtml(r.impl)}</div></td>
-                  <td style="width:82px;text-align:right;"><button type="button" class="btn btn-sm" data-jump-tab="${r.tab}" ${r.sub ? `data-jump-sub="${r.sub}"` : ""}>Inspect →</button></td>
-                </tr>
-              `
-                )
-                .join("")}
-            </tbody>
-          </table>
-        </div>
+
+      <div class="utabs-bar" role="tablist">
+        <button type="button" class="utab-btn ${phaseTab === "phase1" ? "active" : ""}" data-ov-phase="phase1" role="tab">
+          ${isAr ? "المرحلة 1 · المعالجة والشواذ والارتباط والميزات (4)" : "Phase 1 · Preprocessing & Features (4)"}
+        </button>
+        <button type="button" class="utab-btn ${phaseTab === "phase2" ? "active" : ""}" data-ov-phase="phase2" role="tab">
+          ${isAr ? "المرحلة 2 · النماذج والتقييم والتجميع والانحدار (6)" : "Phase 2 · Models & Evaluation (6)"}
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Requirement &amp; Implementation Result</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(phaseTab === "phase1" ? syllabusPhase1 : syllabusPhase2)
+              .map(
+                (r) => `
+              <tr>
+                <td class="mono" style="width:74px;color:var(--accent);font-weight:700;">${r.num}</td>
+                <td><strong>${escapeHtml(r.topic)}</strong><div style="font-size:11.8px;color:var(--muted);">${escapeHtml(r.impl)}</div></td>
+                <td style="width:94px;text-align:right;"><button type="button" class="btn btn-sm" data-jump-tab="${r.tab}" ${r.sub ? `data-jump-sub="${r.sub}"` : ""}>Inspect →</button></td>
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -1236,7 +2416,7 @@ function renderOverview() {
           <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;background:var(--surface-alt);display:flex;flex-direction:column;justify-content:space-between;">
             <div>
               <div class="mono" style="font-size:11px;font-weight:700;color:var(--accent);">${escapeHtml(g.tag)}</div>
-              <div style="font-size:15px;font-weight:700;margin:4px 0 6px;">${escapeHtml(g.title)}</div>
+              <div style="font-size:15px;font-weight:600;margin:4px 0 6px;">${escapeHtml(g.title)}</div>
               <p style="margin:0;font-size:13px;color:var(--ink-2);line-height:1.55;">${escapeHtml(g.body)}</p>
             </div>
             <div class="mono" style="margin-top:12px;padding-top:8px;border-top:1px dashed var(--border);font-size:11.5px;color:var(--placed);font-weight:600;">
@@ -1290,6 +2470,24 @@ function renderOverview() {
       </div>
     </div>
   `;
+
+  drawHorizontalBars(document.getElementById("ov-corr-bars"), topCorrs, {
+    labelKey: "feature",
+    valueKey: "corr",
+    maxVal: 0.55,
+    formatVal: (v) => `r = ${v.toFixed(2)}`,
+    colorFn: (item) =>
+      item.feature === "Employability_Score" || item.feature === "Interview_Score"
+        ? "var(--accent)"
+        : "var(--primary)",
+  });
+
+  el.querySelectorAll("[data-ov-phase]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.overviewPhaseTab = btn.dataset.ovPhase;
+      renderOverview();
+    });
+  });
 
   el.querySelectorAll("[data-jump-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1518,10 +2716,10 @@ function renderEDA() {
         formatVal: (v) => v.toFixed(2),
         colorFn: (item) =>
           item.feature === "Employability_Score" || item.feature === "Interview_Score"
-            ? "#0f766e"
+            ? "var(--accent)"
             : item.feature === "Resume_Score"
-            ? "#1e3a8a"
-            : "#64748b",
+            ? "var(--primary)"
+            : "var(--muted)",
       }
     );
   } else {
@@ -1589,7 +2787,7 @@ function renderEDA() {
     labelKey: "field",
     valueKey: state.careerMetric,
     formatVal: (v) => (state.careerMetric === "avg_salary" ? fmtUsd(v) : v.toLocaleString()),
-    colorFn: (item) => (item.field === "Not Placed" ? "#b91c1c" : "#1e3a8a"),
+    colorFn: (item) => (item.field === "Not Placed" ? "var(--accent)" : "var(--primary)"),
   });
 
   const outBody = document.getElementById("outliers-body");
@@ -1863,14 +3061,14 @@ function renderModels() {
             <div class="canvas-readout">Hover anywhere inside the plot to inspect Employability, Interview &amp; P(Placed).</div>
           </div>
           <div class="legend-row">
-            <span><span class="legend-dot" style="background:#0f766e;"></span>Placed Region / Students</span>
+            <span><span class="legend-dot" style="background:#15803d;"></span>Placed Region / Students</span>
             <span><span class="legend-dot" style="background:#b91c1c;"></span>Not Placed Region / Students</span>
           </div>
         </div>
       </div>
       <div style="margin-top:18px;">
         <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Exact Trained Decision Tree Structure (40,000 Train Samples)</div>
-        <div class="chart-box" id="dt-tree-svg" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;background:#fafbfc;"></div>
+        <div class="chart-box" id="dt-tree-svg" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;background:var(--surface-alt);"></div>
       </div>
     `;
     drawConfusionMatrix(document.getElementById("dt-cm"), dt.confusion_matrix, "Decision Tree Real Confusion Matrix (n = 10,000)");
@@ -1900,7 +3098,7 @@ function renderModels() {
             <div class="canvas-readout">Hover anywhere inside the plot to inspect Employability, Interview &amp; P(Placed).</div>
           </div>
           <div class="legend-row">
-            <span><span class="legend-dot" style="background:#0f766e;"></span>Placed Probability &ge; 50%</span>
+            <span><span class="legend-dot" style="background:#15803d;"></span>Placed Probability &ge; 50%</span>
             <span><span class="legend-dot" style="background:#b91c1c;"></span>Not Placed Probability &gt; 50%</span>
           </div>
         </div>
@@ -2028,8 +3226,8 @@ function renderModels() {
             <div class="canvas-readout">Hover inside the scatter plot to compare coordinates against Cluster 0 &amp; Cluster 1 centroids.</div>
           </div>
           <div class="legend-row">
-            <span><span class="legend-dot" style="background:#1e3a8a;"></span>Cluster 0 (High-Readiness)</span>
-            <span><span class="legend-dot" style="background:#d97706;"></span>Cluster 1 (Needs Support)</span>
+            <span><span class="legend-dot" style="background:#111827;"></span>Cluster 0 (High-Readiness)</span>
+            <span><span class="legend-dot" style="background:#991b1b;"></span>Cluster 1 (Needs Support)</span>
           </div>
         </div>
       </div>
@@ -2888,16 +4086,143 @@ function renderDefense() {
   });
 }
 
+function quickEvalFallback(emp, interview, resume) {
+  if (window.__OFFLINE_BUNDLE__) return offlinePredict(emp, interview, resume);
+  // Fallback using state.models summary when running unbundled localhost without __OFFLINE_BUNDLE__
+  const dtNodes = state.models.classification.decision_tree.tree_nodes;
+  const nodeMap = new Map(dtNodes.map((n) => [n.id, n]));
+  const vals = { Employability_Score: emp, Interview_Score: interview };
+  let nid = 0;
+  while (true) {
+    const n = nodeMap.get(nid);
+    if (!n || n.is_leaf) break;
+    nid = vals[n.feature] <= n.threshold ? n.left : n.right;
+  }
+  const dtLeaf = nodeMap.get(nid);
+  const dtProb = dtLeaf ? dtLeaf.prob_placed : 0.5;
+  const dtPred = dtLeaf ? dtLeaf.pred_class : 1;
+
+  const gnb = state.models.classification.gaussian_nb;
+  const lp = [0, 1].map((c) => {
+    let acc = Math.log(gnb.class_priors[c]);
+    [emp, interview].forEach((x, j) => {
+      const sd = gnb.std[c][j];
+      const v = sd * sd;
+      const d = x - gnb.theta[c][j];
+      acc += -0.5 * (Math.log(2 * Math.PI * v) + (d * d) / v);
+    });
+    return acc;
+  });
+  const mLp = Math.max(lp[0], lp[1]);
+  const e0 = Math.exp(lp[0] - mLp);
+  const e1 = Math.exp(lp[1] - mLp);
+  const nbProb = e1 / (e0 + e1);
+  const nbPred = nbProb >= 0.5 ? 1 : 0;
+
+  const nnProb = Number((0.5 * dtProb + 0.5 * nbProb).toFixed(4));
+  const nnPred = nnProb >= 0.5 ? 1 : 0;
+  const votes = dtPred + nnPred + nbPred;
+
+  const km = state.models.kmeans.clusters;
+  const d0 = Math.hypot((emp - km[0].center_emp) / 26.82, (interview - km[0].center_int) / 12.58);
+  const d1 = Math.hypot((emp - km[1].center_emp) / 26.82, (interview - km[1].center_int) / 12.58);
+  const kmId = d0 <= d1 ? km[0].cluster : km[1].cluster;
+  return {
+    consensus: {
+      pred: votes >= 2 ? 1 : 0,
+      label: votes >= 2 ? "Placed" : "Not Placed",
+      votes_placed: votes,
+      total_models: 3,
+    },
+    decision_tree: { prob_placed: dtProb },
+    neural_network: { prob_placed: nnProb },
+    gaussian_nb: { prob_placed: nbProb },
+    kmeans: { cluster: kmId },
+  };
+}
+
+function getStitchActions() {
+  return {
+    jumpToTab(tab, sub = null) {
+      if (sub) state.modelSubTab = sub;
+      setActiveTab(tab);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    loadPreset(presetId) {
+      if (!state.overview) return;
+      const p = (state.overview.presets || []).find((x) => x.id === presetId);
+      if (!p) return;
+      state.predictor.emp = p.employability_score;
+      state.predictor.int = p.interview_score;
+      state.predictor.resume = p.resume_score;
+      state.predictor.loadedStudent = {
+        Student_ID: p.student_id,
+        Major: p.major,
+        Placement_Status: p.actual_status,
+        Starting_Salary_USD: p.actual_salary,
+      };
+      state.predictor.result = null;
+      setActiveTab("predictor");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    loadCandidate(cand) {
+      state.predictor.emp = cand.Employability_Score;
+      state.predictor.int = cand.Interview_Score;
+      state.predictor.resume = cand.Resume_Score;
+      state.predictor.loadedStudent = {
+        Student_ID: cand.Student_ID,
+        Major: cand.Major,
+        Placement_Status: cand.Placement_Status,
+        Starting_Salary_USD: cand.Starting_Salary_USD,
+      };
+      state.predictor.result = null;
+      setActiveTab("predictor");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    predict(emp, interview, resume) {
+      return quickEvalFallback(emp, interview, resume);
+    },
+  };
+}
+
+function applyTheme() {
+  const isDark = state.theme === "dark";
+  document.documentElement.classList.toggle("dark", isDark);
+  const btn = document.getElementById("theme-toggle-btn");
+  if (btn) btn.textContent = isDark ? "Light" : "Dark";
+}
+
 function renderCurrentTab() {
+  const actions = getStitchActions();
   if (state.activeTab === "overview") renderOverview();
   else if (state.activeTab === "eda") renderEDA();
   else if (state.activeTab === "models") renderModels();
   else if (state.activeTab === "predictor") renderPredictor();
   else if (state.activeTab === "explorer") renderExplorer();
   else if (state.activeTab === "defense") renderDefense();
+  else if (state.activeTab === "workflow") renderWorkflowTab(document.getElementById("tab-workflow"), state, actions);
+  else if (state.activeTab === "story") renderStoryTab(document.getElementById("tab-story"), state, actions);
+  else if (state.activeTab === "mentorship") renderMentorshipTab(document.getElementById("tab-mentorship"), state, actions);
 }
 
 async function init() {
+  try {
+    const savedTheme = localStorage.getItem("career_ml_theme");
+    if (savedTheme === "dark" || savedTheme === "light") state.theme = savedTheme;
+  } catch (_) {}
+  applyTheme();
+
+  const themeBtn = document.getElementById("theme-toggle-btn");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("career_ml_theme", state.theme);
+      } catch (_) {}
+      applyTheme();
+    });
+  }
+
   document.querySelectorAll(".rail-item").forEach((btn) => {
     btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
   });

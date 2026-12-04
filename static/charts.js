@@ -6,13 +6,40 @@ export function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+const ICONS = {
+  school: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+  account_tree: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="15" width="6" height="5" rx="1"/><path d="M9 6h6M12 6v11h3"/>',
+  auto_stories: '<path d="M2 6s4-2 10 0v14c-6-2-10 0-10 0z"/><path d="M22 6s-4-2-10 0v14c6-2 10 0 10 0z"/>',
+  groups: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  summarize: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+  schema: '<rect x="3" y="3" width="7" height="5" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="8.5" y="15" width="7" height="6" rx="1"/><path d="M6.5 8v3h11V8M12 11v4"/>',
+  bar_chart: '<path d="M3 20h18"/><rect x="5" y="10" width="3" height="7"/><rect x="10.5" y="6" width="3" height="11"/><rect x="16" y="3" width="3" height="14"/>',
+  cleaning_services: '<path d="M12 2v7M5 9h14l-1.5 11h-11z"/><path d="M9 9v11M15 9v11"/>',
+  scatter_plot: '<path d="M3 3v18h18"/><circle cx="8" cy="14" r="1.8" fill="currentColor"/><circle cx="12" cy="9" r="1.8" fill="currentColor"/><circle cx="17" cy="12" r="1.8" fill="currentColor"/><circle cx="16" cy="6" r="1.8" fill="currentColor"/>',
+  hub: '<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="m7 6.5 3.2 3.2M17 6.5l-3.2 3.2M7 17.5l3.2-3.2M17 17.5l-3.2-3.2"/>',
+  rocket_launch: '<path d="M12 2c4 3 6 7 6 12l-3 2v4l-3-2-3 2v-4l-3-2c0-5 2-9 6-12z"/><circle cx="12" cy="9" r="1.5"/>',
+  verified: '<path d="M12 2l2.4 2.4h3.4v3.4L20.2 10.2l-2.4 2.4v3.4h-3.4L12 18.4l-2.4-2.4H6.2v-3.4L3.8 10.2l2.4-2.4V4.4h3.4z"/><path d="m9 10 2 2 4-4"/>',
+  schedule: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  handshake: '<path d="m11 17 2 2a1 1 0 1 0 3-3l-2-2"/><path d="m14 14 2 2a1 1 0 1 0 3-3l-5-5-4 4-3-3-4 4 6 6"/>',
+  shield: '<path d="M12 2 4 5v6c0 5.5 3.4 10.2 8 11.7 4.6-1.5 8-6.2 8-11.7V5z"/>',
+  trending_up: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  tune: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="11" cy="18" r="2" fill="var(--surface)"/>',
+  analytics: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>',
+  play_arrow: '<polygon points="6,4 20,12 6,20" fill="currentColor"/>',
+};
+
+export function iconSvg(name, cls = "svg-icon") {
+  const inner = ICONS[name] || ICONS.analytics || ICONS.bar_chart;
+  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+}
+
 export function drawHorizontalBars(container, items, opts = {}) {
   const {
     labelKey = "label",
     valueKey = "value",
     maxVal = null,
     formatVal = (v) => String(v),
-    colorFn = () => "#1e3a8a",
+    colorFn = () => "var(--primary)",
     subKey = null,
   } = opts;
 
@@ -82,18 +109,18 @@ export function drawBoxplotSVG(container, audit) {
       <line x1="${xW}" y1="34" x2="${xW}" y2="62" stroke="#334155" stroke-width="2"/>
 
       <!-- IQR Box -->
-      <rect x="${x1}" y="24" width="${x3 - x1}" height="48" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2" rx="3"/>
-      <line x1="${xMed}" y1="24" x2="${xMed}" y2="72" stroke="#1e3a8a" stroke-width="3"/>
+      <rect x="${x1}" y="24" width="${x3 - x1}" height="48" fill="#f3f4f6" stroke="#111827" stroke-width="2" rx="3"/>
+      <line x1="${xMed}" y1="24" x2="${xMed}" y2="72" stroke="#991b1b" stroke-width="3"/>
 
       <!-- Outliers (> 6) -->
-      <circle cx="${x7}" cy="48" r="6" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
-      <circle cx="${x8}" cy="48" r="6" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+      <circle cx="${x7}" cy="48" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+      <circle cx="${x8}" cy="48" r="6" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
       <text x="${(x7 + x8) / 2}" y="20" text-anchor="middle" font-size="11" fill="#b45309" font-weight="700">29 Outliers (&gt; 6)</text>
 
       <!-- Labels -->
-      <text x="${x1}" y="16" text-anchor="middle" font-size="10.5" fill="#475569" font-family="Consolas, monospace">Q1=${audit.q1}</text>
-      <text x="${xMed}" y="16" text-anchor="middle" font-size="10.5" fill="#1e3a8a" font-weight="700" font-family="Consolas, monospace">Med=${audit.median}</text>
-      <text x="${x3}" y="16" text-anchor="middle" font-size="10.5" fill="#475569" font-family="Consolas, monospace">Q3=${audit.q3}</text>
+      <text x="${x1}" y="16" text-anchor="middle" font-size="10.5" fill="#4b5563" font-family="Consolas, monospace">Q1=${audit.q1}</text>
+      <text x="${xMed}" y="16" text-anchor="middle" font-size="10.5" fill="#991b1b" font-weight="700" font-family="Consolas, monospace">Med=${audit.median}</text>
+      <text x="${x3}" y="16" text-anchor="middle" font-size="10.5" fill="#4b5563" font-family="Consolas, monospace">Q3=${audit.q3}</text>
     </svg>
   `;
 }
@@ -107,30 +134,30 @@ export function drawConfusionMatrix(container, cm, title) {
   const pct = (n) => ((n / total) * 100).toFixed(1);
 
   container.innerHTML = `
-    <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:8px;">${escapeHtml(title)}</div>
+    <div style="font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:8px;">${escapeHtml(title)}</div>
     <div class="cm-grid">
       <div></div>
       <div class="cm-head">Pred: Not Placed (0)</div>
       <div class="cm-head">Pred: Placed (1)</div>
 
       <div class="cm-head" style="justify-content:flex-end;">Actual:<br/>Not Placed (0)</div>
-      <div class="cm-cell" style="background:#ecfdf5;border-color:#a7f3d0;">
-        <div class="cm-cell-num" style="color:#0f766e;">${tn.toLocaleString()}</div>
-        <div class="cm-cell-sub" style="color:#0f766e;">TN (${pct(tn)}%)</div>
+      <div class="cm-cell" style="background:#dcfce7;border-color:#bbf7d0;">
+        <div class="cm-cell-num" style="color:#166534;">${tn.toLocaleString()}</div>
+        <div class="cm-cell-sub" style="color:#166534;">TN (${pct(tn)}%)</div>
       </div>
-      <div class="cm-cell" style="background:#fef2f2;border-color:#fecaca;">
-        <div class="cm-cell-num" style="color:#b91c1c;">${fp.toLocaleString()}</div>
-        <div class="cm-cell-sub" style="color:#b91c1c;">FP (${pct(fp)}%)</div>
+      <div class="cm-cell" style="background:#fee2e2;border-color:#fecaca;">
+        <div class="cm-cell-num" style="color:#991b1b;">${fp.toLocaleString()}</div>
+        <div class="cm-cell-sub" style="color:#991b1b;">FP (${pct(fp)}%)</div>
       </div>
 
       <div class="cm-head" style="justify-content:flex-end;">Actual:<br/>Placed (1)</div>
-      <div class="cm-cell" style="background:#fffbeb;border-color:#fde68a;">
+      <div class="cm-cell" style="background:#fef3c7;border-color:#fde68a;">
         <div class="cm-cell-num" style="color:#b45309;">${fn.toLocaleString()}</div>
         <div class="cm-cell-sub" style="color:#b45309;">FN (${pct(fn)}%)</div>
       </div>
-      <div class="cm-cell" style="background:#eff6ff;border-color:#bfdbfe;">
-        <div class="cm-cell-num" style="color:#1e3a8a;">${tp.toLocaleString()}</div>
-        <div class="cm-cell-sub" style="color:#1e3a8a;">TP (${pct(tp)}%)</div>
+      <div class="cm-cell" style="background:#f3f4f6;border-color:#d1d5db;">
+        <div class="cm-cell-num" style="color:#111827;">${tp.toLocaleString()}</div>
+        <div class="cm-cell-sub" style="color:#111827;">TP (${pct(tp)}%)</div>
       </div>
     </div>
   `;
@@ -172,7 +199,7 @@ export function drawDecisionTreeSVG(container, nodes, activePathIds = []) {
     for (const [childId, label] of [[n.left, "True"], [n.right, "False"]]) {
       const c = coords.get(childId);
       const onPath = activeSet.has(n.id) && activeSet.has(childId);
-      const stroke = onPath ? "#1e3a8a" : "#94a3b8";
+      const stroke = onPath ? "#991b1b" : "#9ca3af";
       const sw = onPath ? 3 : 1.4;
       const op = !hasTrace || onPath ? 1 : 0.35;
       const mx = (p.x + c.x) / 2;
@@ -180,7 +207,7 @@ export function drawDecisionTreeSVG(container, nodes, activePathIds = []) {
       edges.push(`
         <line x1="${p.x}" y1="${p.y + 30}" x2="${c.x}" y2="${c.y - 30}" stroke="${stroke}" stroke-width="${sw}" opacity="${op}"/>
         <rect x="${mx - 18}" y="${my - 9}" width="36" height="16" rx="3" fill="#ffffff" opacity="${op}"/>
-        <text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="${onPath ? "#1e3a8a" : "#64748b"}" opacity="${op}">${label}</text>
+        <text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="${onPath ? "#991b1b" : "#6b7280"}" opacity="${op}">${label}</text>
       `);
     }
   }
@@ -193,18 +220,18 @@ export function drawDecisionTreeSVG(container, nodes, activePathIds = []) {
     const h = 62;
 
     let fill = "#ffffff";
-    let border = "#cbd5e1";
-    let badgeColor = "#1e3a8a";
+    let border = "#d1d5db";
+    let badgeColor = "#111827";
     if (n.is_leaf) {
-      fill = n.pred_class === 1 ? "#ecfdf5" : "#fef2f2";
-      border = n.pred_class === 1 ? "#0f766e" : "#b91c1c";
+      fill = n.pred_class === 1 ? "#dcfce7" : "#fee2e2";
+      border = n.pred_class === 1 ? "#15803d" : "#b91c1c";
       badgeColor = border;
     } else if (onPath) {
-      fill = "#eef2ff";
-      border = "#1e3a8a";
+      fill = "#fef2f2";
+      border = "#991b1b";
     }
     if (onPath) {
-      border = "#1e3a8a";
+      border = "#991b1b";
     }
 
     const titleLine = n.is_leaf
@@ -244,12 +271,12 @@ export function drawCorrelationHeatmap(container, matrix) {
       .replace("Employability_Score", "Employability");
 
   const cellColor = (v) => {
-    if (v >= 0.999) return "background:#1e3a8a;color:#ffffff;";
-    if (v >= 0.6) return "background:#dbeafe;color:#1e3a8a;font-weight:700;";
-    if (v >= 0.35) return "background:#eff6ff;color:#1e40af;";
-    if (v >= 0.15) return "background:#f8fafc;color:#334155;";
+    if (v >= 0.999) return "background:#111827;color:#ffffff;";
+    if (v >= 0.5) return "background:#fee2e2;color:#991b1b;font-weight:700;";
+    if (v >= 0.35) return "background:#f3f4f6;color:#111827;font-weight:600;";
+    if (v >= 0.15) return "background:#f9fafb;color:#4b5563;";
     if (v < 0) return "background:#fef2f2;color:#b91c1c;";
-    return "background:#ffffff;color:#64748b;";
+    return "background:#ffffff;color:#6b7280;";
   };
 
   container.innerHTML = `
@@ -257,7 +284,7 @@ export function drawCorrelationHeatmap(container, matrix) {
       <table style="font-size:10.5px;border-collapse:collapse;">
         <thead>
           <tr>
-            <th style="position:sticky;left:0;z-index:2;background:#f8fafc;">Feature</th>
+            <th style="position:sticky;left:0;z-index:2;background:var(--surface-alt);">Feature</th>
             ${labels.map((l) => `<th title="${escapeHtml(l)}" style="padding:5px 6px;text-align:center;">${escapeHtml(shortLabel(l))}</th>`).join("")}
           </tr>
         </thead>
@@ -266,7 +293,7 @@ export function drawCorrelationHeatmap(container, matrix) {
             .map(
               (rowL, r) => `
             <tr>
-              <td class="mono" style="position:sticky;left:0;background:#f8fafc;font-weight:700;padding:5px 7px;white-space:nowrap;">${escapeHtml(shortLabel(rowL))}</td>
+              <td class="mono" style="position:sticky;left:0;background:var(--surface-alt);color:var(--ink);font-weight:700;padding:5px 7px;white-space:nowrap;">${escapeHtml(shortLabel(rowL))}</td>
               ${vals[r]
                 .map(
                   (v, c) =>
@@ -315,21 +342,21 @@ export function drawEpochChartSVG(container, epochs, mode = "acc") {
   const tePts = epochs.map((e, i) => `${xOf(i)},${yOf(e[teKey])}`).join(" ");
 
   const dots = epochs.map((e, i) => `
-    <circle cx="${xOf(i)}" cy="${yOf(e[trKey])}" r="4" fill="#1e3a8a"/>
-    <circle cx="${xOf(i)}" cy="${yOf(e[teKey])}" r="4" fill="#0f766e"/>
-    <text x="${xOf(i)}" y="${h - 14}" text-anchor="middle" font-size="11" fill="#475569" font-family="Consolas, monospace">Epoch ${e.epoch}</text>
+    <circle cx="${xOf(i)}" cy="${yOf(e[trKey])}" r="4" fill="#111827"/>
+    <circle cx="${xOf(i)}" cy="${yOf(e[teKey])}" r="4" fill="#991b1b"/>
+    <text x="${xOf(i)}" y="${h - 14}" text-anchor="middle" font-size="11" fill="#4b5563" font-family="Consolas, monospace">Epoch ${e.epoch}</text>
   `);
 
   container.innerHTML = `
     <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
       ${gridLines.join("")}
-      <polyline fill="none" stroke="#1e3a8a" stroke-width="2.4" points="${trPts}"/>
-      <polyline fill="none" stroke="#0f766e" stroke-width="2.4" points="${tePts}"/>
+      <polyline fill="none" stroke="#111827" stroke-width="2.4" points="${trPts}"/>
+      <polyline fill="none" stroke="#991b1b" stroke-width="2.4" points="${tePts}"/>
       ${dots.join("")}
     </svg>
     <div class="legend-row">
-      <span><span class="legend-dot" style="background:#1e3a8a;"></span>${isAcc ? "Train Accuracy" : "Train Cross-Entropy Loss"}</span>
-      <span><span class="legend-dot" style="background:#0f766e;"></span>${isAcc ? "Test Accuracy (10,000 samples)" : "Test Cross-Entropy Loss"}</span>
+      <span><span class="legend-dot" style="background:#111827;"></span>${isAcc ? "Train Accuracy" : "Train Cross-Entropy Loss"}</span>
+      <span><span class="legend-dot" style="background:#991b1b;"></span>${isAcc ? "Test Accuracy (10,000 samples)" : "Test Cross-Entropy Loss"}</span>
     </div>
   `;
 }
@@ -360,8 +387,8 @@ export function drawElbowSVG(container, elbow) {
   const markers = elbow.map((d) => {
     const isK2 = d.k === 2;
     return `
-      <circle cx="${xOf(d.k)}" cy="${yOf(d.wcss)}" r="${isK2 ? 6.5 : 4}" fill="${isK2 ? "#b45309" : "#1e3a8a"}" stroke="#ffffff" stroke-width="1.5"/>
-      <text x="${xOf(d.k)}" y="${h - 14}" text-anchor="middle" font-size="11" font-weight="${isK2 ? "700" : "400"}" fill="${isK2 ? "#b45309" : "#475569"}" font-family="Consolas, monospace">K=${d.k}</text>
+      <circle cx="${xOf(d.k)}" cy="${yOf(d.wcss)}" r="${isK2 ? 6.5 : 4}" fill="${isK2 ? "#991b1b" : "#111827"}" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="${xOf(d.k)}" y="${h - 14}" text-anchor="middle" font-size="11" font-weight="${isK2 ? "700" : "400"}" fill="${isK2 ? "#991b1b" : "#4b5563"}" font-family="Consolas, monospace">K=${d.k}</text>
     `;
   });
 
@@ -371,10 +398,10 @@ export function drawElbowSVG(container, elbow) {
   container.innerHTML = `
     <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
       ${grids.join("")}
-      <line x1="${k2x}" y1="${padT}" x2="${k2x}" y2="${h - padB}" stroke="#f59e0b" stroke-dasharray="4 3" stroke-width="1.5"/>
-      <polyline fill="none" stroke="#1e3a8a" stroke-width="2.4" points="${pts}"/>
+      <line x1="${k2x}" y1="${padT}" x2="${k2x}" y2="${h - padB}" stroke="#991b1b" stroke-dasharray="4 3" stroke-width="1.5"/>
+      <polyline fill="none" stroke="#111827" stroke-width="2.4" points="${pts}"/>
       ${markers.join("")}
-      <text x="${k2x + 10}" y="${k2y - 10}" font-size="11" font-weight="700" fill="#b45309">Elbow at K=2 (-59.9% WCSS)</text>
+      <text x="${k2x + 10}" y="${k2y - 10}" font-size="11" font-weight="700" fill="#991b1b">Elbow at K=2 (-59.9% WCSS)</text>
     </svg>
   `;
 }
@@ -509,7 +536,7 @@ export function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoi
     const py = yOf(pt.int);
     ctx.beginPath();
     ctx.arc(px, py, 2.3, 0, Math.PI * 2);
-    ctx.fillStyle = pt.placed === 1 ? "rgba(15, 118, 110, 0.55)" : "rgba(185, 28, 28, 0.65)";
+    ctx.fillStyle = pt.placed === 1 ? "rgba(21, 128, 61, 0.55)" : "rgba(185, 28, 28, 0.65)";
     ctx.fill();
   }
 
@@ -517,7 +544,7 @@ export function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoi
   if (focusPoint) {
     const fx = xOf(Math.max(empMin, Math.min(empMax, focusPoint.emp)));
     const fy = yOf(Math.max(intMin, Math.min(intMax, focusPoint.int)));
-    ctx.strokeStyle = "#1e3a8a";
+    ctx.strokeStyle = "#111827";
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
@@ -530,7 +557,7 @@ export function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoi
 
     ctx.beginPath();
     ctx.arc(fx, fy, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#1e3a8a";
+    ctx.fillStyle = "#111827";
     ctx.fill();
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = "#ffffff";
@@ -604,7 +631,7 @@ export function drawRegressionCanvas(canvas, regObj, focusPoint = null) {
   ctx.strokeRect(padL, padT, pw, ph);
 
   // Scatter points
-  ctx.fillStyle = "rgba(30, 58, 138, 0.28)";
+  ctx.fillStyle = "rgba(17, 24, 39, 0.28)";
   for (const pt of regObj.scatter_sample) {
     ctx.beginPath();
     ctx.arc(xOf(pt.resume), yOf(pt.salary), 3, 0, Math.PI * 2);
@@ -614,14 +641,14 @@ export function drawRegressionCanvas(canvas, regObj, focusPoint = null) {
   // Regression line
   const p0 = regObj.line_points[0];
   const p1 = regObj.line_points[1];
-  ctx.strokeStyle = "#b91c1c";
+  ctx.strokeStyle = "#991b1b";
   ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.moveTo(xOf(p0.resume), yOf(p0.salary));
   ctx.lineTo(xOf(p1.resume), yOf(p1.salary));
   ctx.stroke();
 
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = "#111827";
   ctx.font = "600 11.5px Segoe UI, sans-serif";
   ctx.fillText("Resume_Score (Notice ceiling stack at 100)", padL + pw / 2, h - 6);
 
@@ -630,7 +657,7 @@ export function drawRegressionCanvas(canvas, regObj, focusPoint = null) {
     const fy = yOf(Math.max(minS, Math.min(maxS, focusPoint.salary)));
     ctx.beginPath();
     ctx.arc(fx, fy, 6.5, 0, Math.PI * 2);
-    ctx.fillStyle = "#0f766e";
+    ctx.fillStyle = "#15803d";
     ctx.fill();
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
@@ -699,7 +726,7 @@ export function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = n
   for (const pt of sample2d) {
     ctx.beginPath();
     ctx.arc(xOf(pt.emp), yOf(pt.int), 2.7, 0, Math.PI * 2);
-    ctx.fillStyle = pt.cluster === 0 ? "rgba(30, 58, 138, 0.55)" : "rgba(217, 119, 6, 0.62)";
+    ctx.fillStyle = pt.cluster === 0 ? "rgba(17, 24, 39, 0.50)" : "rgba(153, 27, 27, 0.56)";
     ctx.fill();
   }
 
@@ -708,20 +735,20 @@ export function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = n
     const cx = xOf(c.center_emp);
     const cy = yOf(c.center_int);
     ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "#0f172a";
+    ctx.strokeStyle = "#111827";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(cx, cy, 8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#0f172a";
+    ctx.fillStyle = "#111827";
     ctx.font = "700 11px Consolas, monospace";
     ctx.textAlign = "center";
     ctx.fillText(`C${c.cluster} (${c.center_emp}, ${c.center_int})`, cx, cy - 12);
   }
 
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = "#111827";
   ctx.font = "600 11.5px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("Employability_Score", padL + pw / 2, h - 6);
@@ -731,7 +758,7 @@ export function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = n
     const fy = yOf(Math.max(intMin, Math.min(intMax, focusPoint.int)));
     ctx.beginPath();
     ctx.arc(fx, fy, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#0f766e";
+    ctx.fillStyle = "#15803d";
     ctx.fill();
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2.5;

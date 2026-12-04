@@ -19,20 +19,21 @@ OUT_HTML_PATH = os.path.join(BASE_DIR, "Student_Career_GUI_Offline.html")
 
 
 ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="24" fill="#1e3a8a"/>
-  <text x="64" y="80" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="54" fill="#ffffff" letter-spacing="2">SC</text>
+  <rect width="128" height="128" rx="24" fill="#111827"/>
+  <circle cx="100" cy="28" r="10" fill="#991b1b"/>
+  <text x="64" y="81" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="54" fill="#ffffff" letter-spacing="2">SC</text>
 </svg>
 """
 
 MANIFEST_JSON = {
-    "name": "Student Career Success ML Studio",
+    "name": "Career ML Studio — Student Placement Study",
     "short_name": "Career ML",
     "description": "Interactive ML Workbench & GUI for 50,000 student career placement profiles (Offline Ready)",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
-    "background_color": "#f6f7f9",
-    "theme_color": "#1e3a8a",
+    "background_color": "#ffffff",
+    "theme_color": "#111827",
     "icons": [
         {
             "src": "./icon.svg",
@@ -43,7 +44,7 @@ MANIFEST_JSON = {
     ],
 }
 
-SW_JS = """const CACHE_NAME = "career-ml-studio-v3";
+SW_JS = """const CACHE_NAME = "career-ml-studio-v5";
 const ASSETS = [
   "./",
   "./index.html",
@@ -222,12 +223,17 @@ def main():
         css_src = f.read()
     with open(os.path.join(STATIC_DIR, "charts.js"), "r", encoding="utf-8") as f:
         charts_src = f.read()
+    with open(os.path.join(STATIC_DIR, "stitch_views.js"), "r", encoding="utf-8") as f:
+        stitch_src = f.read()
     with open(os.path.join(STATIC_DIR, "app.js"), "r", encoding="utf-8") as f:
         app_src = f.read()
 
     charts_inline = re.sub(r"^export\s+", "", charts_src, flags=re.MULTILINE)
+    stitch_inline = re.sub(r"^export\s+", "", stitch_src, flags=re.MULTILINE)
+    stitch_inline = re.sub(r'import\s*\{[\s\S]*?\}\s*from\s*["\']\.\/charts\.js["\'];\s*', "", stitch_inline, count=1)
     app_inline = re.sub(r'import\s*\{[\s\S]*?\}\s*from\s*["\']\.\/charts\.js["\'];\s*', "", app_src, count=1)
-    combined_js = f"(function () {{\n{charts_inline}\n{app_inline}\n}})();\n"
+    app_inline = re.sub(r'import\s*\{[\s\S]*?\}\s*from\s*["\']\.\/stitch_views\.js["\'];\s*', "", app_inline, count=1)
+    combined_js = f"(function () {{\n{charts_inline}\n{stitch_inline}\n{app_inline}\n}})();\n"
 
     bundle_json = json.dumps(offline_payload, separators=(",", ":")).replace("</", "<\\/")
 

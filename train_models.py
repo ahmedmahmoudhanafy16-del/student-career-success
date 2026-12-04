@@ -383,6 +383,130 @@ def main():
             "avg_salary": round(float(df.loc[mask, "Starting_Salary_USD"].mean()), 2),
         })
 
+    # Describe summary stats (Cell 9)
+    describe_cols = [
+        "Age",
+        "Attendance_Percentage",
+        "Study_Hours_Per_Week",
+        "CGPA",
+        "Certifications",
+        "Projects_Completed",
+        "Internships",
+        "Employability_Score",
+        "Interview_Score",
+        "Resume_Score",
+        "Starting_Salary_USD",
+    ]
+    describe_stats = []
+    for c in describe_cols:
+        s = df[c]
+        describe_stats.append({
+            "feature": c,
+            "count": int(s.count()),
+            "mean": round(float(s.mean()), 2),
+            "std": round(float(s.std()), 2),
+            "min": round(float(s.min()), 2),
+            "q25": round(float(s.quantile(0.25)), 2),
+            "median": round(float(s.median()), 2),
+            "q75": round(float(s.quantile(0.75)), 2),
+            "max": round(float(s.max()), 2),
+        })
+
+    # Dtypes summary (Cells 3 & 8)
+    int_cols = [c for c in df.columns if pd.api.types.is_integer_dtype(df[c])]
+    float_cols = [c for c in df.columns if pd.api.types.is_float_dtype(df[c])]
+    cat_cols_all = [c for c in df.columns if c not in int_cols and c not in float_cols]
+    dtypes_summary = {
+        "total_cols": int(df.shape[1]),
+        "int_count": len(int_cols),
+        "float_count": len(float_cols),
+        "cat_count": len(cat_cols_all),
+        "int_cols": int_cols,
+        "float_cols": float_cols,
+        "cat_cols": cat_cols_all,
+    }
+
+    # Real K-Means Peer Readiness Advising Cohort Summary
+    high_cid = 0 if centers[0][0] > 200 else 1
+    low_cid = 1 - high_cid
+    df_cohort = df.copy()
+    df_cohort["Cluster"] = clusters
+    df_cohort["Placed_Bin"] = y_all
+
+    high_placed_df = df_cohort[(df_cohort["Cluster"] == high_cid) & (df_cohort["Placed_Bin"] == 1)]
+    support_df = df_cohort[df_cohort["Cluster"] == low_cid]
+
+    major_gaps = []
+    for maj_name, grp in df_cohort.groupby("Major"):
+        g_hi = grp[grp["Cluster"] == high_cid]
+        g_lo = grp[grp["Cluster"] == low_cid]
+        hi_rate = float(g_hi["Placed_Bin"].mean() * 100) if len(g_hi) else 0.0
+        lo_rate = float(g_lo["Placed_Bin"].mean() * 100) if len(g_lo) else 0.0
+        major_gaps.append({
+            "major": str(maj_name),
+            "high_count": int(len(g_hi)),
+            "support_count": int(len(g_lo)),
+            "high_placed_rate": round(hi_rate, 2),
+            "support_placed_rate": round(lo_rate, 2),
+            "rate_gap": round(hi_rate - lo_rate, 2),
+            "avg_emp_gap": round(float(g_hi["Employability_Score"].mean() - g_lo["Employability_Score"].mean()), 2),
+            "avg_int_gap": round(float(g_hi["Interview_Score"].mean() - g_lo["Interview_Score"].mean()), 2),
+        })
+    major_gaps.sort(key=lambda x: x["rate_gap"], reverse=True)
+
+    peer_profiles = []
+    for maj_name in sorted(df["Major"].unique()):
+        sub = high_placed_df[high_placed_df["Major"] == maj_name].sort_values(
+            ["Employability_Score", "Interview_Score", "CGPA"], ascending=False
+        ).head(2)
+        for _, r in sub.iterrows():
+            gap_focus = "Interview & Mock Practice" if r["Interview_Score"] >= 88 else "Employability & Portfolio"
+            peer_profiles.append({
+                "student_id": str(r["Student_ID"]),
+                "major": str(r["Major"]),
+                "cgpa": round(float(r["CGPA"]), 2),
+                "employability": round(float(r["Employability_Score"]), 2),
+                "interview": int(r["Interview_Score"]),
+                "resume": int(r["Resume_Score"]),
+                "career_field": str(r["Career_Field"]),
+                "salary": int(r["Starting_Salary_USD"]),
+                "cluster": int(r["Cluster"]),
+                "focus": gap_focus,
+            })
+
+    mentee_ids = ["ST000003", "ST000002"]
+    extra_mentees = support_df.loc[~support_df["Student_ID"].isin(mentee_ids)].head(4)["Student_ID"].tolist()
+    mentee_df = df_cohort[df_cohort["Student_ID"].isin(mentee_ids + extra_mentees)]
+    mentee_examples = [
+        {
+            "student_id": str(r["Student_ID"]),
+            "major": str(r["Major"]),
+            "cgpa": round(float(r["CGPA"]), 2),
+            "employability": round(float(r["Employability_Score"]), 2),
+            "interview": int(r["Interview_Score"]),
+            "resume": int(r["Resume_Score"]),
+            "status": str(r["Placement_Status"]),
+            "cluster": int(r["Cluster"]),
+        }
+        for _, r in mentee_df.iterrows()
+    ]
+
+    mentorship_cohort = {
+        "high_cluster_id": int(high_cid),
+        "support_cluster_id": int(low_cid),
+        "high_cluster_placed_rate": round(float(df_cohort.loc[df_cohort["Cluster"] == high_cid, "Placed_Bin"].mean() * 100), 2),
+        "support_cluster_placed_rate": round(float(support_df["Placed_Bin"].mean() * 100), 2),
+        "high_placed_count": int(len(high_placed_df)),
+        "support_cohort_count": int(len(support_df)),
+        "high_center_emp": round(float(centers[high_cid][0]), 2),
+        "high_center_int": round(float(centers[high_cid][1]), 2),
+        "support_center_emp": round(float(centers[low_cid][0]), 2),
+        "support_center_int": round(float(centers[low_cid][1]), 2),
+        "major_gaps": major_gaps,
+        "peer_profiles": peer_profiles,
+        "mentee_examples": mentee_examples,
+    }
+
     # Precompute 2D decision boundary grids (44 x 44) across Emp [80..280], Int [15..100]
     emp_grid = np.linspace(80, 280, 44)
     int_grid = np.linspace(15, 100, 44)
@@ -475,6 +599,9 @@ def main():
             "majors": majors,
             "placement_modes": placement_modes,
             "company_tiers": company_tiers,
+            "describe_stats": describe_stats,
+            "dtypes_summary": dtypes_summary,
+            "mentorship_cohort": mentorship_cohort,
             "certifications_audit": {
                 "min": int(certs.min()),
                 "q1": q1,

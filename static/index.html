@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="theme-color" content="#111827" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="description" content="Interactive Machine Learning workbench & GUI for 50,000 student career placement profiles." />
-  <title>Student Career Success — ML Defense Workbench &amp; GUI</title>
+  <meta name="description" content="Career ML Studio — Interactive Data Science & Machine Learning workbench for 50,000 student placement profiles." />
+  <title>Career ML Studio — Student Career Success Workbench</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left Fixed Presentation Sidebar Rail -->
+    <!-- Left Fixed Chapter Rail -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-head">
         <div class="brand">
@@ -26,7 +26,7 @@
       </div>
 
       <div class="sidebar-group">
-        <div class="sidebar-label" data-i18n="navHeading">Defense Chapters</div>
+        <div class="sidebar-label" data-i18n="navHeading">Chapters</div>
         <nav class="rail-nav" aria-label="Primary sections">
           <button type="button" class="rail-item active" data-tab="overview">
             <span class="rail-num">01</span>
@@ -51,6 +51,21 @@
           <button type="button" class="rail-item" data-tab="defense">
             <span class="rail-num">06</span>
             <span class="rail-text" data-i18n="tabDefense">Defense Q&amp;A (Why?)</span>
+          </button>
+
+          <div class="rail-divider" data-i18n="studioHeading">Stitch Studio Views</div>
+
+          <button type="button" class="rail-item" data-tab="workflow">
+            <span class="rail-num">07</span>
+            <span class="rail-text" data-i18n="tabWorkflow">ML Studio Workflow</span>
+          </button>
+          <button type="button" class="rail-item" data-tab="story">
+            <span class="rail-num">08</span>
+            <span class="rail-text" data-i18n="tabStory">Pipeline Story</span>
+          </button>
+          <button type="button" class="rail-item" data-tab="mentorship">
+            <span class="rail-num">09</span>
+            <span class="rail-text" data-i18n="tabMentorship">Peer Mentorship Connect</span>
           </button>
         </nav>
       </div>
@@ -80,6 +95,7 @@
         </div>
         <div class="sidebar-actions">
           <button type="button" class="btn btn-sm" id="print-summary-btn" data-i18n="printBtn">Print Summary</button>
+          <button type="button" class="btn btn-sm" id="theme-toggle-btn" aria-label="Toggle dark mode">Dark</button>
           <span class="offline-pill" id="mode-pill">Offline Ready</span>
         </div>
       </div>
@@ -93,7 +109,7 @@
         <div class="stage-topbar-left">
           <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu">☰</button>
           <div>
-            <div class="stage-kicker" id="stage-kicker">CHAPTER 01 / 06</div>
+            <div class="stage-kicker" id="stage-kicker">CHAPTER 01 / 09</div>
             <div class="stage-title" data-i18n="appTitle">Student Career Success &amp; Placement Analytics</div>
           </div>
         </div>
@@ -106,7 +122,7 @@
             <span class="tele-item"><strong class="mono">0</strong> leakage cols</span>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="jump-predictor-btn" data-i18n="jumpPredictor">
-            Live Predictor
+            Open Live Predictor →
           </button>
         </div>
       </header>
@@ -120,6 +136,9 @@
         <section id="tab-predictor" class="tab-panel"></section>
         <section id="tab-explorer" class="tab-panel"></section>
         <section id="tab-defense" class="tab-panel"></section>
+        <section id="tab-workflow" class="tab-panel"></section>
+        <section id="tab-story" class="tab-panel"></section>
+        <section id="tab-mentorship" class="tab-panel"></section>
 
         <!-- Sequential Presentation Footer Stepper -->
         <div class="chapter-stepper" id="chapter-stepper"></div>
@@ -127,8 +146,8 @@
 
       <footer class="footer">
         <div class="footer-inner">
-          <span>Student Career Success ML Workbench · Pickled Scikit-Learn + MLP + K-Means</span>
-          <span class="mono" id="footer-runtime">Artifacts: models.pkl · Local Offline Server</span>
+          <span>Career ML Studio · Student Career Success Workbench · Pickled Scikit-Learn + MLP + K-Means</span>
+          <span class="mono" id="footer-runtime">Artifacts: models.pkl · Offline Ready PWA</span>
         </div>
       </footer>
     </div>
