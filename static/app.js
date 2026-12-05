@@ -1789,6 +1789,7 @@ function renderPredictor() {
     document.getElementById("inp-emp").value = state.predictor.emp;
     document.getElementById("inp-int").value = state.predictor.int;
     document.getElementById("inp-res").value = state.predictor.resume;
+    upgradeLiquidSliders(el);
   };
 
   document.getElementById("inp-emp").addEventListener("input", (e) => {
@@ -2370,6 +2371,9 @@ function getStitchActions() {
     predict(emp, interview, resume) {
       return quickEvalFallback(emp, interview, resume);
     },
+    upgradeSliders(container) {
+      upgradeLiquidSliders(container);
+    },
   };
 }
 
@@ -2420,6 +2424,77 @@ function observeScrollReveals() {
   });
 }
 
+function upgradeLiquidSliders(root = document) {
+  const scope = root || document;
+  scope.querySelectorAll('input[type="range"]').forEach((input) => {
+    let wrap = input.closest(".liquid-slider");
+    const sync = (prevPct = null) => {
+      const min = parseFloat(input.min || "0");
+      const max = parseFloat(input.max || "100");
+      const val = parseFloat(input.value || String(min));
+      const p = max > min ? Math.max(0, Math.min(1, (val - min) / (max - min))) : 0;
+      const pct = `${(p * 100).toFixed(2)}%`;
+      const target = input.closest(".liquid-slider");
+      if (!target) return;
+      target.style.setProperty("--p", p.toFixed(4));
+      target.style.setProperty("--pct", pct);
+      if (p <= 0.002) {
+        target.setAttribute("data-bounce", "min");
+      } else if (p >= 0.998) {
+        target.setAttribute("data-bounce", "max");
+      } else {
+        target.removeAttribute("data-bounce");
+      }
+      if (prevPct !== null) {
+        const delta = Math.abs(p - prevPct);
+        const sx = (1 + Math.min(0.16, delta * 1.9)).toFixed(3);
+        const sy = (1 - Math.min(0.11, delta * 1.1)).toFixed(3);
+        target.style.setProperty("--sx", sx);
+        target.style.setProperty("--sy", sy);
+        clearTimeout(target._liquidReset);
+        target._liquidReset = setTimeout(() => {
+          target.style.setProperty("--sx", "1");
+          target.style.setProperty("--sy", "1");
+        }, 140);
+      }
+      return p;
+    };
+
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "liquid-slider";
+      wrap.innerHTML = `
+        <span class="liquid-cap liquid-cap-min" aria-hidden="true">−</span>
+        <div class="liquid-stage">
+          <div class="liquid-track"><div class="liquid-fill"></div></div>
+          <div class="liquid-thumb">
+            <div class="liquid-glass"></div>
+            <div class="liquid-cover"></div>
+          </div>
+        </div>
+        <span class="liquid-cap liquid-cap-max" aria-hidden="true">+</span>
+      `;
+      const parent = input.parentNode;
+      parent.insertBefore(wrap, input);
+      const stage = wrap.querySelector(".liquid-stage");
+      stage.insertBefore(input, stage.firstChild);
+
+      let lastP = sync(null);
+      input.addEventListener("input", () => {
+        lastP = sync(lastP);
+      });
+      input.addEventListener("pointerdown", () => wrap.classList.add("is-active"));
+      input.addEventListener("pointerup", () => wrap.classList.remove("is-active"));
+      input.addEventListener("pointercancel", () => wrap.classList.remove("is-active"));
+      input.addEventListener("touchstart", () => wrap.classList.add("is-active"), { passive: true });
+      input.addEventListener("touchend", () => wrap.classList.remove("is-active"));
+      input.addEventListener("blur", () => wrap.classList.remove("is-active"));
+    } else {
+      sync(null);
+    }
+  });
+}
+
 function initInteractiveUX() {
   document.addEventListener(
     "pointermove",
@@ -2449,8 +2524,20 @@ function initInteractiveUX() {
     setTimeout(() => rip.remove(), 480);
   });
 
+  const bottomNav = document.getElementById("mobile-bottom-nav");
+  const triggerDockTilt = (btn) => {
+    if (!bottomNav || !btn) return;
+    const tiltY = Number(btn.getAttribute("data-dock-tilt") || 0);
+    bottomNav.style.transform = `rotateX(-7deg) rotateY(${tiltY}deg) scale(0.985)`;
+    clearTimeout(bottomNav._tiltTimer);
+    bottomNav._tiltTimer = setTimeout(() => {
+      bottomNav.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+    }, 240);
+  };
+
   document.querySelectorAll("[data-bottom-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      triggerDockTilt(btn);
       setActiveTab(btn.dataset.bottomTab);
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -2459,6 +2546,7 @@ function initInteractiveUX() {
   const bottomMenu = document.getElementById("bottom-menu-btn");
   if (bottomMenu) {
     bottomMenu.addEventListener("click", () => {
+      triggerDockTilt(bottomMenu);
       const sb = document.getElementById("sidebar");
       const bd = document.getElementById("sidebar-backdrop");
       if (sb) sb.classList.add("open");
@@ -2478,6 +2566,7 @@ function renderCurrentTab() {
   else if (state.activeTab === "workflow") renderWorkflowTab(document.getElementById("tab-workflow"), state, actions);
   else if (state.activeTab === "story") renderStoryTab(document.getElementById("tab-story"), state, actions);
   else if (state.activeTab === "mentorship") renderMentorshipTab(document.getElementById("tab-mentorship"), state, actions);
+  upgradeLiquidSliders(document.getElementById(`tab-${state.activeTab}`));
   observeScrollReveals();
 }
 

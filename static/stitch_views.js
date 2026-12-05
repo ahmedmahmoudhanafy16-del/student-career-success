@@ -1123,4 +1123,5 @@ export function renderMentorshipTab(el, state, actions) {
       renderSimOutput();
     });
   }
+  if (actions.upgradeSliders) actions.upgradeSliders(el);
 }

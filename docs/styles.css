@@ -555,7 +555,7 @@ html, body {
     padding: 10px 14px;
   }
   .stage {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -617,47 +617,69 @@ html, body {
   transform: translateY(0) scale(1);
 }
 
-/* Frosted Mobile Bottom Navigation Bar */
+/* 3D Tilt Mobile Navigation Dock (floating dark charcoal capsule + perspective rocker) */
+.mobile-bottom-dock-wrap {
+  display: none;
+}
+
 .mobile-bottom-nav {
   display: none;
 }
 
 @media (max-width: 960px) {
-  .mobile-bottom-nav {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+  .mobile-bottom-dock-wrap {
+    display: block;
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
     z-index: 40;
-    background: var(--glass-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-top: 1px solid var(--glass-border);
-    padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    perspective: 780px;
+    pointer-events: none;
+  }
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    max-width: 460px;
+    margin: 0 auto;
+    pointer-events: auto;
+    background: rgba(20, 21, 26, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top-color: rgba(255, 255, 255, 0.24);
+    box-shadow: 0 14px 34px rgba(9, 9, 11, 0.34), 0 4px 12px rgba(0, 0, 0, 0.22);
+    padding: 6px 8px;
     gap: 2px;
+    transform-style: preserve-3d;
+    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 260ms ease;
   }
   .bottom-nav-btn {
     border: 0;
     background: transparent;
-    color: var(--muted);
-    border-radius: var(--radius-sm);
-    padding: 5px 2px;
+    color: rgba(244, 244, 245, 0.72);
+    border-radius: 12px;
+    padding: 6px 2px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 600;
     cursor: pointer;
     touch-action: manipulation;
-    transition: transform 100ms ease-out, color 120ms ease-out, background-color 120ms ease-out;
+    transform-style: preserve-3d;
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), color 160ms ease-out, background-color 160ms ease-out;
   }
   .bottom-nav-btn.active {
-    color: var(--accent);
-    background: var(--surface-subtle);
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    transform: translateY(-2px) translateZ(10px) scale(1.04);
+    text-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
   }
   .bottom-nav-btn:active {
     transform: scale(0.92);
@@ -1427,94 +1449,173 @@ tr:hover td {
   color: var(--accent);
 }
 
-/* Neumorphic 3D Range Slider (recessed capsule track + glossy 3D orb thumb) */
-input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
+/* Liquid Glass Range Slider (Jhey view-timeline inspired: liquid blue fill + refractive glass lens capsule) */
+.liquid-slider {
+  --p: 0.5;
+  --pct: 50%;
+  --sx: 1;
+  --sy: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-  height: 34px;
-  margin: 2px 0;
-  padding: 0 2px;
-  background: transparent;
-  cursor: pointer;
+  min-width: 0;
+  padding: 6px 0;
+  user-select: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
-input[type="range"]:focus {
-  outline: none;
+.liquid-cap {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 9999px;
+  transition: transform 220ms cubic-bezier(0.2, 1.4, 0.4, 1), color 160ms ease;
+  flex-shrink: 0;
 }
 
-input[type="range"]::-webkit-slider-runnable-track {
+.liquid-slider[data-bounce="min"] .liquid-cap-min {
+  transform: scale(1.28) translateX(-2px);
+  color: #007aff;
+}
+
+.liquid-slider[data-bounce="max"] .liquid-cap-max {
+  transform: scale(1.28) translateX(2px);
+  color: #007aff;
+}
+
+.liquid-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.liquid-track {
+  position: relative;
+  flex: 1 1 100%;
   width: 100%;
-  height: 16px;
+  height: 11px;
   border-radius: 9999px;
-  border: var(--neu-track-border);
-  background-image: var(--neu-track-dots), var(--neu-track-bg);
-  background-size: 12.5% 100%, 100% 100%;
-  background-position: 6.25% center, center;
-  background-repeat: repeat-x, no-repeat;
-  box-shadow: var(--neu-track-shadow);
-  transition: box-shadow 180ms ease;
+  background: rgba(17, 24, 39, 0.10);
+  box-shadow: inset 0 1px 3px rgba(17, 24, 39, 0.16), 0 1px 0 rgba(255, 255, 255, 0.7);
+  overflow: hidden;
 }
 
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 26px;
-  height: 26px;
-  margin-top: -6px;
+html.dark .liquid-track {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.liquid-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--pct);
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.96) 0%, #ff8a65 18%, #ff5722 46%, #e64a19 78%, #bf360c 100%);
-  box-shadow: 0 4px 10px rgba(17, 24, 39, 0.34), 0 2px 5px rgba(230, 74, 25, 0.36), inset 0 2px 3px rgba(255, 255, 255, 0.72), inset 0 -3px 5px rgba(130, 20, 0, 0.34);
-  cursor: grab;
-  transition: transform 160ms cubic-bezier(0.2, 0.7, 0.3, 1), box-shadow 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  background: linear-gradient(90deg, #007aff 0%, #38bdf8 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.liquid-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc((100% - 54px) * var(--p) + 27px);
+  width: 54px;
+  height: 30px;
+  border-radius: 9999px;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(var(--sx), var(--sy));
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 180ms ease;
+  z-index: 3;
+}
+
+.liquid-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(0, 122, 255, 0.14) 100%);
+  backdrop-filter: blur(4px) saturate(165%);
+  -webkit-backdrop-filter: blur(4px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 5px 14px rgba(17, 24, 39, 0.22),
+    0 1px 3px rgba(0, 122, 255, 0.22),
+    inset 0 2px 3px rgba(255, 255, 255, 0.92),
+    inset 0 -2px 4px rgba(17, 24, 39, 0.16);
+}
+
+.liquid-cover {
+  position: absolute;
+  inset: 1px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  box-shadow: inset 0 -1px 2px rgba(15, 23, 42, 0.08);
+  opacity: 0.92;
+  transition: opacity 200ms ease;
+}
+
+html.dark .liquid-cover {
+  background: linear-gradient(180deg, #f4f4f5 0%, #d4d4d8 100%);
+  opacity: 0.84;
+}
+
+.liquid-slider.is-active .liquid-cover {
+  opacity: 0.16;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  input[type="range"]:hover::-webkit-slider-thumb {
-    transform: scale(1.1);
-    box-shadow: 0 6px 14px rgba(17, 24, 39, 0.40), 0 3px 8px rgba(230, 74, 25, 0.44), inset 0 2px 3px rgba(255, 255, 255, 0.8), inset 0 -3px 5px rgba(130, 20, 0, 0.34);
+  .liquid-slider:hover .liquid-cover {
+    opacity: 0.26;
+  }
+  .liquid-slider:hover .liquid-thumb {
+    transform: translate(-50%, -50%) scale(calc(var(--sx) * 1.05), calc(var(--sy) * 1.05));
   }
 }
 
-input[type="range"]:active::-webkit-slider-thumb {
-  cursor: grabbing;
-  transform: scale(0.94);
-  box-shadow: 0 2px 5px rgba(17, 24, 39, 0.34), 0 1px 2px rgba(230, 74, 25, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.65);
+.liquid-slider.is-active .liquid-thumb {
+  transform: translate(-50%, -50%) scale(calc(var(--sx) * 1.07), calc(var(--sy) * 0.95));
 }
 
-input[type="range"]:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 4px rgba(25, 118, 210, 0.30), 0 4px 10px rgba(17, 24, 39, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.72);
-}
-
-input[type="range"]::-moz-range-track {
+.liquid-stage input[type="range"] {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
   width: 100%;
-  height: 16px;
-  border-radius: 9999px;
-  border: var(--neu-track-border);
-  background-image: var(--neu-track-dots), var(--neu-track-bg);
-  background-size: 12.5% 100%, 100% 100%;
-  background-position: 6.25% center, center;
-  background-repeat: repeat-x, no-repeat;
-  box-shadow: var(--neu-track-shadow);
-}
-
-input[type="range"]::-moz-range-thumb {
-  width: 26px;
-  height: 26px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.96) 0%, #ff8a65 18%, #ff5722 46%, #e64a19 78%, #bf360c 100%);
-  box-shadow: 0 4px 10px rgba(17, 24, 39, 0.34), 0 2px 5px rgba(230, 74, 25, 0.36), inset 0 2px 3px rgba(255, 255, 255, 0.72), inset 0 -3px 5px rgba(130, 20, 0, 0.34);
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: grab;
-  transition: transform 160ms cubic-bezier(0.2, 0.7, 0.3, 1), box-shadow 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
 }
 
-input[type="range"]:active::-moz-range-thumb {
+.liquid-stage input[type="range"]:active {
   cursor: grabbing;
-  transform: scale(0.94);
+}
+
+.liquid-stage input[type="range"]:focus-visible + .liquid-track + .liquid-thumb .liquid-glass {
+  box-shadow:
+    0 0 0 3px rgba(0, 122, 255, 0.35),
+    0 5px 14px rgba(17, 24, 39, 0.22),
+    inset 0 2px 3px rgba(255, 255, 255, 0.92);
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #007aff;
+  cursor: pointer;
 }
 
 .slider-hints {
@@ -1839,7 +1940,7 @@ canvas.plot-canvas {
 }
 
 @media print {
-  .sidebar, .stage-topbar, .chapter-stepper, .footer, .mobile-bottom-nav {
+  .sidebar, .stage-topbar, .chapter-stepper, .footer, .mobile-bottom-nav, .mobile-bottom-dock-wrap {
     display: none !important;
   }
   .stage-content {
