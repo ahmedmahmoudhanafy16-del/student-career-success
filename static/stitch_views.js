@@ -344,7 +344,7 @@ export function renderWorkflowTab(el, state, actions) {
           <h2 class="card-title">${isAr ? "تحليل القيم الشاذة — Boxplot الشهادات (Cells 10–12)" : "Outliers Analysis — Certifications Boxplot & Interquartile Range"}</h2>
           <p class="card-sub">${isAr ? "Q1=1، الوسيط=2، Q3=3، والحد الأعلى IQR=6، مع رصد 29 طالباً متفوقاً بشهادات 7–8 (تم إبقاؤهم لصدق تمثيلهم)" : "Retained all 29 high-certification achievers (> upper fence 6) because they represent genuine academic achievement rather than sensor errors."}</p>
         </div>
-        <button type="button" class="btn btn-sm" data-wf-tab="eda">${isAr ? "عرض تدقيق الـ 15 عمود →" : "Full 15-Col IQR Audit →"}</button>
+        <button type="button" class="btn btn-sm" data-wf-tab="explorer">${isAr ? "استكشاف الـ 50 ألف طالب →" : "Explore 50K Rows →"}</button>
       </div>
       <div class="chart-box" id="wf-boxplot-host"></div>
     </article>
@@ -358,7 +358,7 @@ export function renderWorkflowTab(el, state, actions) {
             <span class="mono" style="font-weight:600;color:var(--accent);">STEP 06 · BENCHMARKING</span>
           </div>
           <h2 class="card-title">${isAr ? "اختيار الخوارزميات ومقارنة النماذج الخمسة (Cells 16–20)" : "Algorithm Selection & 5-Model Evaluation"}</h2>
-          <p class="card-sub">${isAr ? "اضغط على أي نموذج لفتح رسوماته التفصيلية ومصفوفة الالتباس وحدود القرار" : "Click any card to open full confusion matrices, 2D boundaries, and rule paths in Chapter 03."}</p>
+          <p class="card-sub">${isAr ? "اضغط على أي نموذج لفتح رسوماته التفصيلية ومصفوفة الالتباس وحدود القرار" : "Click any card to open full confusion matrices, 2D boundaries, and rule paths in Models & Evaluation."}</p>
         </div>
       </div>
       <div class="grid grid-3">

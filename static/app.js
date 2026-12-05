@@ -13,7 +13,6 @@ import {
   iconSvg,
 } from "./charts.js";
 import {
-  renderMentorshipTab,
   renderStoryTab,
   renderWorkflowTab,
 } from "./stitch_views.js";
@@ -21,7 +20,7 @@ import {
 const state = {
   lang: "en",
   theme: "light",
-  activeTab: "overview",
+  activeTab: "models",
   overviewPhaseTab: "phase1",
   workflowTourIdx: 0,
   mentorship: null,
@@ -56,15 +55,11 @@ const state = {
 };
 
 const CHAPTERS = [
-  { id: "overview", num: "01", en: "Overview & Goals", ar: "نظرة عامة والأهداف" },
-  { id: "eda", num: "02", en: "Data Audit & Features", ar: "فحص البيانات والميزات" },
-  { id: "models", num: "03", en: "Models & Evaluation", ar: "النماذج والتقييم" },
-  { id: "predictor", num: "04", en: "Live Predictor (GUI)", ar: "المتنبئ المباشر (GUI)" },
-  { id: "explorer", num: "05", en: "50K Dataset Explorer", ar: "استكشاف الـ 50 ألف طالب" },
-  { id: "defense", num: "06", en: "Defense Q&A (Why?)", ar: "أسئلة المناقشة (اشمعنى؟)" },
-  { id: "workflow", num: "07", en: "ML Studio Workflow", ar: "سير العمل الكامل" },
-  { id: "story", num: "08", en: "Pipeline Story", ar: "قصة خط الأنابيب" },
-  { id: "mentorship", num: "09", en: "Peer Mentorship Connect", ar: "إرشاد الأقران (K-Means)" },
+  { id: "models", num: "01", en: "Models & Evaluation", ar: "النماذج والتقييم" },
+  { id: "predictor", num: "02", en: "Live Predictor (GUI)", ar: "المتنبئ المباشر (GUI)" },
+  { id: "explorer", num: "03", en: "50K Dataset Explorer", ar: "استكشاف الـ 50 ألف طالب" },
+  { id: "workflow", num: "04", en: "ML Studio Workflow", ar: "سير العمل الكامل" },
+  { id: "story", num: "05", en: "Pipeline Story", ar: "قصة خط الأنابيب" },
 ];
 
 const I18N = {
@@ -76,15 +71,11 @@ const I18N = {
     printBtn: "Print Summary",
     appTitle: "Student Career Success & Placement Analytics",
     jumpPredictor: "Open Live Predictor →",
-    tabOverview: "Overview & Goals",
-    tabEda: "Data Audit & Features",
     tabModels: "Models & Evaluation",
     tabPredictor: "Live Predictor (GUI)",
     tabExplorer: "50K Dataset Explorer",
-    tabDefense: "Defense Q&A (Why?)",
     tabWorkflow: "ML Studio Workflow",
     tabStory: "Pipeline Story",
-    tabMentorship: "Peer Mentorship Connect",
   },
   ar: {
     brandShort: "Career ML Studio",
@@ -94,15 +85,11 @@ const I18N = {
     printBtn: "طباعة ملخص",
     appTitle: "تحليل نجاح الطلاب والتنبؤ بالتوظيف (Career ML Studio)",
     jumpPredictor: "التنبؤ المباشر →",
-    tabOverview: "نظرة عامة والأهداف",
-    tabEda: "فحص البيانات والميزات",
     tabModels: "النماذج والتقييم",
     tabPredictor: "المتنبئ المباشر (GUI)",
     tabExplorer: "استكشاف الـ 50 ألف طالب",
-    tabDefense: "أسئلة المناقشة (اشمعنى؟)",
     tabWorkflow: "سير العمل الكامل",
     tabStory: "قصة خط الأنابيب",
-    tabMentorship: "إرشاد الأقران (K-Means)",
   },
 };
 
@@ -218,14 +205,14 @@ function renderChapterStepper() {
       ${
         prev
           ? `<button type="button" class="btn" data-step-tab="${prev.id}">← ${prev.num} · ${escapeHtml(lbl(prev))}</button>`
-          : `<span class="mono" style="font-size:12px;color:var(--muted);">Chapter 01 of ${String(CHAPTERS.length).padStart(2, "0")}</span>`
+          : `<span></span>`
       }
     </div>
     <div>
       ${
         next
           ? `<button type="button" class="btn btn-primary" data-step-tab="${next.id}">${isAr ? "التالي:" : "Next:"} ${next.num} · ${escapeHtml(lbl(next))} →</button>`
-          : `<button type="button" class="btn" data-step-tab="overview">${isAr ? "العودة للبداية" : "Back to 01 · Overview"}</button>`
+          : `<button type="button" class="btn" data-step-tab="models">${isAr ? "العودة للبداية" : "Back to 01 · Models"}</button>`
       }
     </div>
   `;
@@ -239,6 +226,7 @@ function renderChapterStepper() {
 }
 
 function setActiveTab(tab) {
+  if (!CHAPTERS.some((c) => c.id === tab)) tab = "models";
   state.activeTab = tab;
   document.querySelectorAll(".rail-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === tab);
@@ -249,13 +237,6 @@ function setActiveTab(tab) {
   document.querySelectorAll(".tab-panel").forEach((panel) => {
     panel.classList.toggle("active", panel.id === `tab-${tab}`);
   });
-  const chIdx = CHAPTERS.findIndex((c) => c.id === tab);
-  const kicker = document.getElementById("stage-kicker");
-  if (kicker && chIdx >= 0) {
-    const ch = CHAPTERS[chIdx];
-    const total = String(CHAPTERS.length).padStart(2, "0");
-    kicker.textContent = `CHAPTER ${ch.num} / ${total} · ${(state.lang === "ar" ? ch.ar : ch.en).toUpperCase()}`;
-  }
   closeMobileSidebar();
   renderCurrentTab();
   renderChapterStepper();
@@ -2621,15 +2602,11 @@ function initInteractiveUX() {
 
 function renderCurrentTab() {
   const actions = getStitchActions();
-  if (state.activeTab === "overview") renderOverview();
-  else if (state.activeTab === "eda") renderEDA();
-  else if (state.activeTab === "models") renderModels();
+  if (state.activeTab === "models") renderModels();
   else if (state.activeTab === "predictor") renderPredictor();
   else if (state.activeTab === "explorer") renderExplorer();
-  else if (state.activeTab === "defense") renderDefense();
   else if (state.activeTab === "workflow") renderWorkflowTab(document.getElementById("tab-workflow"), state, actions);
   else if (state.activeTab === "story") renderStoryTab(document.getElementById("tab-story"), state, actions);
-  else if (state.activeTab === "mentorship") renderMentorshipTab(document.getElementById("tab-mentorship"), state, actions);
   upgradeLiquidSliders(document.getElementById(`tab-${state.activeTab}`));
   observeScrollReveals();
 }
@@ -2727,9 +2704,6 @@ async function init() {
       state.defense = defData.items || [];
     }
 
-    const meta = state.overview.meta;
-    document.getElementById("meta-badge").textContent =
-      `${meta.rows.toLocaleString()} × ${meta.columns} · ${meta.placed_pct}% placed`;
     document.getElementById("loading-banner").classList.add("hidden");
     applyLangText();
     setActiveTab(state.activeTab);
