@@ -311,6 +311,398 @@ function drawCorrelationHeatmap(container, matrix) {
   `;
 }
 
+function renderCorrelationHeatmapInterface(container, opts) {
+  if (!container || !opts || !opts.matrix) return;
+  const {
+    matrix,
+    correlationsClean = [],
+    describeStats = [],
+    uiState,
+    context = "models",
+    getPredictorValues,
+    onApplyFeatureValue,
+    onJumpToPredictor,
+  } = opts;
+
+  const labels = matrix.labels || [];
+  const vals = matrix.values || [];
+  const modelInputs = new Set(["Employability_Score", "Interview_Score", "Resume_Score"]);
+
+  const shortLabel = (s) =>
+    s
+      .replace("Attendance_Percentage", "Attendance")
+      .replace("Study_Hours_Per_Week", "Study_Hrs")
+      .replace("Programming_Skill", "Prog_Skill")
+      .replace("Projects_Completed", "Projects")
+      .replace("Communication_Skills", "Comm")
+      .replace("Problem_Solving", "Prob_Solve")
+      .replace("Interview_Score", "Interview")
+      .replace("Employability_Score", "Employability")
+      .replace("Certifications", "Certs");
+
+  const statsMap = new Map(describeStats.map((d) => [d.feature, d]));
+  const targetCorrMap = new Map(correlationsClean.map((c) => [c.feature, Number(c.corr)]));
+
+  const cellStyle = (v) => {
+    if (v >= 0.999) return "background:#111827;color:#ffffff;font-weight:700;";
+    if (v >= 0.55) {
+      const t = Math.min(1, (v - 0.55) / 0.35);
+      const r = Math.round(185 - t * 32);
+      const g = Math.round(45 - t * 20);
+      const b = Math.round(45 - t * 20);
+      return `background:rgb(${r},${g},${b});color:#ffffff;font-weight:700;`;
+    }
+    if (v >= 0.30) {
+      const t = (v - 0.30) / 0.25;
+      const r = Math.round(254 - t * 12);
+      const g = Math.round(226 - t * 62);
+      const b = Math.round(226 - t * 62);
+      return `background:rgb(${r},${g},${b});color:#7f1d1d;font-weight:600;`;
+    }
+    if (v >= 0.14) return "background:#eef2ff;color:#1e293b;";
+    if (v < 0) return "background:#dbeafe;color:#1e3a8a;";
+    return "background:#f8fafc;color:#475569;";
+  };
+
+  if (typeof uiState.row !== "number" || uiState.row < 0 || uiState.row >= labels.length) {
+    uiState.row = Math.max(0, labels.indexOf("Employability_Score"));
+  }
+  if (typeof uiState.col !== "number" || uiState.col < 0 || uiState.col >= labels.length) {
+    uiState.col = Math.max(0, labels.indexOf("Interview_Score"));
+  }
+  if (!uiState.view) uiState.view = "matrix";
+  if (!uiState.subset) uiState.subset = "all";
+  if (typeof uiState.minAbs !== "number") uiState.minAbs = 0;
+
+  const topIndices = labels
+    .map((l, idx) => ({ l, idx, tc: Math.abs(targetCorrMap.get(l) || 0) }))
+    .filter((x) => modelInputs.has(x.l) || x.tc >= 0.25)
+    .map((x) => x.idx);
+
+  const visibleIndices = uiState.subset === "top" && topIndices.length >= 3
+    ? topIndices
+    : labels.map((_, i) => i);
+
+  if (!visibleIndices.includes(uiState.row)) uiState.row = visibleIndices[0];
+  if (!visibleIndices.includes(uiState.col)) uiState.col = visibleIndices[Math.min(1, visibleIndices.length - 1)];
+
+  const describeFeatureLine = (feat) => {
+    const tc = targetCorrMap.get(feat);
+    const st = statsMap.get(feat);
+    const liveVals = typeof getPredictorValues === "function" ? getPredictorValues() : null;
+    const liveNum = liveVals && Object.prototype.hasOwnProperty.call(liveVals, feat) ? liveVals[feat] : null;
+    const parts = [];
+    if (typeof tc === "number") parts.push(`Placement r = ${tc.toFixed(2)}`);
+    if (st) parts.push(`Mean ${st.mean} (Range ${st.min}–${st.max})`);
+    if (liveNum !== null && liveNum !== undefined) {
+      const formatted = feat === "Employability_Score" ? Number(liveNum).toFixed(1) : Math.round(liveNum);
+      parts.push(`Current Input: ${formatted}`);
+    }
+    return parts.join(" · ") || "Pre-placement numeric attribute";
+  };
+
+  const renderQuickApplyButtons = (feat) => {
+    if (!modelInputs.has(feat)) return "";
+    const st = statsMap.get(feat);
+    if (!st) return "";
+    const roundFor = (val) => (feat === "Employability_Score" ? Math.round(val * 2) / 2 : Math.round(val));
+    const presets = [
+      { label: `Q25 (${roundFor(st.q25)})`, val: roundFor(st.q25) },
+      { label: `Mean (${roundFor(st.mean)})`, val: roundFor(st.mean) },
+      { label: st.q75 < st.max ? `Q75 (${roundFor(st.q75)})` : `Max (${roundFor(st.max)})`, val: st.q75 < st.max ? roundFor(st.q75) : roundFor(st.max) },
+    ];
+    const dedup = presets.filter((p, idx, arr) => arr.findIndex((x) => x.val === p.val) === idx);
+    if (context === "predictor" && typeof onApplyFeatureValue === "function") {
+      return `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+          ${dedup
+            .map(
+              (p) =>
+                `<button type="button" class="btn btn-sm" data-hm-apply-feat="${escapeHtml(feat)}" data-hm-apply-val="${p.val}">Set ${escapeHtml(shortLabel(feat))}: ${escapeHtml(p.label)}</button>`
+            )
+            .join("")}
+        </div>
+      `;
+    }
+    if (context === "models" && typeof onJumpToPredictor === "function") {
+      return `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn btn-primary btn-sm" data-hm-jump-pred="${escapeHtml(feat)}">Test ${escapeHtml(shortLabel(feat))} in Live Predictor →</button>
+        </div>
+      `;
+    }
+    return "";
+  };
+
+  const renderInspectorHtml = (rIdx, cIdx) => {
+    const rowF = labels[rIdx];
+    const colF = labels[cIdx];
+    const rVal = vals[rIdx][cIdx];
+    const r2Pct = (rVal * rVal * 100).toFixed(1);
+    const absR = Math.abs(rVal);
+    const strength =
+      rIdx === cIdx
+        ? { text: "Self Identity (1.00)", badge: "badge-navy" }
+        : absR >= 0.50
+        ? { text: "Strong Linear Signal", badge: "badge-crimson" }
+        : absR >= 0.25
+        ? { text: "Moderate Signal", badge: "badge-placed" }
+        : { text: "Low Cross-Correlation", badge: "badge-neutral" };
+
+    const focusModelFeat = modelInputs.has(rowF) ? rowF : modelInputs.has(colF) ? colF : null;
+    const secondaryAction =
+      !focusModelFeat && context === "models" && typeof onJumpToPredictor === "function"
+        ? `<div style="margin-top:8px;"><button type="button" class="btn btn-sm" data-hm-jump-pred="Employability_Score">Open Live Predictor GUI →</button></div>`
+        : "";
+
+    return `
+      <div>
+        <div class="hm-pair-title">
+          <span class="mono">${escapeHtml(rowF)}</span>
+          <span style="color:var(--muted);">×</span>
+          <span class="mono">${escapeHtml(colF)}</span>
+          <span class="badge ${strength.badge}">${escapeHtml(strength.text)}</span>
+        </div>
+        <div class="mono" style="margin-top:6px;font-size:13px;font-weight:700;color:var(--accent);">
+          Pearson r = ${rVal >= 0 ? "+" : ""}${rVal.toFixed(2)} · Shared Variance (R²) = ${r2Pct}%
+        </div>
+        <div style="margin-top:6px;font-size:12px;color:var(--ink-2);line-height:1.5;">
+          <div><strong>${escapeHtml(shortLabel(rowF))}:</strong> ${escapeHtml(describeFeatureLine(rowF))}</div>
+          ${rIdx !== cIdx ? `<div><strong>${escapeHtml(shortLabel(colF))}:</strong> ${escapeHtml(describeFeatureLine(colF))}</div>` : ""}
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">
+          ${context === "predictor" ? "Interactive Predictor Action" : "Model Connection"}
+        </div>
+        <div style="font-size:12.2px;color:var(--ink-2);margin-top:4px;">
+          ${
+            modelInputs.has(rowF) || modelInputs.has(colF)
+              ? "★ Direct Live Predictor input feature — click presets below to update sliders & spatial pin, or tap any other cell to inspect."
+              : "Audited pre-placement feature — feeds overall readiness; Decision Tree & MLP retain Employability_Score (0.47) & Interview_Score (0.40) to prevent overfitting."
+          }
+        </div>
+        ${focusModelFeat ? renderQuickApplyButtons(focusModelFeat) : secondaryAction}
+      </div>
+    `;
+  };
+
+  const targetSorted = correlationsClean
+    .filter((c) => c.feature !== "Placement_Status")
+    .slice()
+    .sort((a, b) => Math.abs(b.corr) - Math.abs(a.corr));
+
+  container.innerHTML = `
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Interactive Feature Correlation Heatmap (15×15 · Cells 13–14)</h2>
+        <p class="card-sub">
+          ${context === "predictor"
+            ? "★ Direct model inputs highlighted. Click or hover any matrix cell to inspect feature relationships and apply dataset benchmarks live."
+            : "Hover or tap any cell to trace row/column correlations, filter strong signals, or jump directly into Live Predictor."}
+        </p>
+      </div>
+      <div class="segmented">
+        <button type="button" class="seg-btn ${uiState.view === "matrix" ? "active" : ""}" data-hm-view="matrix">15×15 Heatmap</button>
+        <button type="button" class="seg-btn ${uiState.view === "target" ? "active" : ""}" data-hm-view="target">Target Bar (Cell 14)</button>
+      </div>
+    </div>
+
+    ${
+      uiState.view === "matrix"
+        ? `
+      <div class="hm-toolbar">
+        <div class="hm-filter-group">
+          <span class="hm-filter-label">Scope</span>
+          <button type="button" class="seg-btn ${uiState.subset === "all" ? "active" : ""}" data-hm-subset="all">All 15 Features</button>
+          <button type="button" class="seg-btn ${uiState.subset === "top" ? "active" : ""}" data-hm-subset="top">Top Signals (${topIndices.length})</button>
+        </div>
+        <div class="hm-filter-group">
+          <span class="hm-filter-label">Highlight |r|</span>
+          <button type="button" class="seg-btn ${uiState.minAbs === 0 ? "active" : ""}" data-hm-thresh="0">All</button>
+          <button type="button" class="seg-btn ${uiState.minAbs === 0.25 ? "active" : ""}" data-hm-thresh="0.25">&ge; 0.25</button>
+          <button type="button" class="seg-btn ${uiState.minAbs === 0.45 ? "active" : ""}" data-hm-thresh="0.45">&ge; 0.45</button>
+        </div>
+        <div class="hm-legend-scale">
+          <span>0.0</span>
+          <span class="hm-legend-gradient" aria-hidden="true"></span>
+          <span>1.0</span>
+        </div>
+      </div>
+
+      <div class="hm-matrix-wrap">
+        <table class="hm-matrix">
+          <thead>
+            <tr>
+              <th class="hm-corner" title="★ = Direct Live Predictor Model Input">Feature (★)</th>
+              ${visibleIndices
+                .map((cIdx) => {
+                  const lbl = labels[cIdx];
+                  const crossCls = cIdx === uiState.col ? "is-cross-col" : "";
+                  const modCls = modelInputs.has(lbl) ? "is-model-input" : "";
+                  return `<th class="${crossCls} ${modCls}" data-hm-colhead="${cIdx}" title="${escapeHtml(lbl)}">${escapeHtml(shortLabel(lbl))}</th>`;
+                })
+                .join("")}
+            </tr>
+          </thead>
+          <tbody>
+            ${visibleIndices
+              .map(
+                (rIdx) => `
+              <tr data-hm-row="${rIdx}">
+                <td class="mono hm-row-label ${rIdx === uiState.row ? "is-cross-row" : ""} ${modelInputs.has(labels[rIdx]) ? "is-model-input" : ""}" data-hm-rowhead="${rIdx}" title="${escapeHtml(labels[rIdx])}">${escapeHtml(shortLabel(labels[rIdx]))}</td>
+                ${visibleIndices
+                  .map((cIdx) => {
+                    const v = vals[rIdx][cIdx];
+                    const isSel = rIdx === uiState.row && cIdx === uiState.col;
+                    const isCross = !isSel && (rIdx === uiState.row || cIdx === uiState.col);
+                    const isDim = uiState.minAbs > 0 && Math.abs(v) < uiState.minAbs && rIdx !== cIdx;
+                    return `<td class="mono hm-val-cell ${isSel ? "is-selected" : ""} ${isCross ? "is-cross-cell" : ""} ${isDim ? "is-dimmed" : ""}" data-hm-r="${rIdx}" data-hm-c="${cIdx}" style="${cellStyle(v)}" title="${escapeHtml(labels[rIdx])} × ${escapeHtml(labels[cIdx])}: r = ${v.toFixed(2)}">${v.toFixed(2)}</td>`;
+                  })
+                  .join("")}
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    `
+        : `
+      <div class="hm-target-list">
+        ${targetSorted
+          .map((item) => {
+            const idx = labels.indexOf(item.feature);
+            const isSel = idx === uiState.row;
+            const pct = Math.min(100, Math.round((Math.abs(item.corr) / 0.55) * 100));
+            const color = modelInputs.has(item.feature)
+              ? item.feature === "Resume_Score"
+                ? "#007aff"
+                : "#991b1b"
+              : "#4b5563";
+            return `
+            <div class="hm-target-row ${isSel ? "is-selected" : ""}" data-hm-target-idx="${idx}">
+              <span class="mono" style="font-size:12px;font-weight:${modelInputs.has(item.feature) ? "700" : "500"};">${escapeHtml(item.feature)}${modelInputs.has(item.feature) ? " ★" : ""}</span>
+              <div class="hm-target-bar-track"><div class="hm-target-bar-fill" style="width:${pct}%;background:${color};"></div></div>
+              <span class="mono" style="text-align:right;font-weight:700;font-size:12px;">r=${item.corr.toFixed(2)}</span>
+            </div>
+          `;
+          })
+          .join("")}
+      </div>
+    `
+    }
+
+    <div class="hm-inspector" id="${escapeHtml(container.id || "hm")}-inspector">
+      ${renderInspectorHtml(uiState.row, uiState.col)}
+    </div>
+  `;
+
+  const inspectorEl = container.querySelector(".hm-inspector");
+  const bindInspectorButtons = () => {
+    if (!inspectorEl) return;
+    inspectorEl.querySelectorAll("[data-hm-apply-feat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (typeof onApplyFeatureValue === "function") {
+          onApplyFeatureValue(btn.dataset.hmApplyFeat, parseFloat(btn.dataset.hmApplyVal));
+        }
+      });
+    });
+    inspectorEl.querySelectorAll("[data-hm-jump-pred]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (typeof onJumpToPredictor === "function") {
+          onJumpToPredictor(btn.dataset.hmJumpPred);
+        }
+      });
+    });
+  };
+  bindInspectorButtons();
+
+  const updateActiveCrosshair = (rIdx, cIdx, commit) => {
+    if (commit) {
+      uiState.row = rIdx;
+      uiState.col = cIdx;
+    }
+    container.querySelectorAll("th[data-hm-colhead]").forEach((th) => {
+      th.classList.toggle("is-cross-col", Number(th.dataset.hmColhead) === cIdx);
+    });
+    container.querySelectorAll("td[data-hm-rowhead]").forEach((td) => {
+      td.classList.toggle("is-cross-row", Number(td.dataset.hmRowhead) === rIdx);
+    });
+    container.querySelectorAll("td.hm-val-cell").forEach((td) => {
+      const rr = Number(td.dataset.hmR);
+      const cc = Number(td.dataset.hmC);
+      const isSel = rr === rIdx && cc === cIdx;
+      td.classList.toggle("is-selected", isSel);
+      td.classList.toggle("is-cross-cell", !isSel && (rr === rIdx || cc === cIdx));
+    });
+    if (inspectorEl) {
+      inspectorEl.innerHTML = renderInspectorHtml(rIdx, cIdx);
+      bindInspectorButtons();
+    }
+  };
+
+  container.querySelectorAll("td.hm-val-cell").forEach((cell) => {
+    const rr = Number(cell.dataset.hmR);
+    const cc = Number(cell.dataset.hmC);
+    cell.addEventListener("mouseenter", () => updateActiveCrosshair(rr, cc, false));
+    cell.addEventListener("click", () => updateActiveCrosshair(rr, cc, true));
+  });
+
+  container.querySelectorAll("th[data-hm-colhead]").forEach((th) => {
+    th.addEventListener("click", () => {
+      const cc = Number(th.dataset.hmColhead);
+      updateActiveCrosshair(uiState.row, cc, true);
+    });
+  });
+
+  container.querySelectorAll("td[data-hm-rowhead]").forEach((td) => {
+    td.addEventListener("click", () => {
+      const rr = Number(td.dataset.hmRowhead);
+      updateActiveCrosshair(rr, uiState.col, true);
+    });
+  });
+
+  container.addEventListener("mouseleave", () => {
+    updateActiveCrosshair(uiState.row, uiState.col, false);
+  });
+
+  container.querySelectorAll("[data-hm-target-idx]").forEach((rowEl) => {
+    rowEl.addEventListener("click", () => {
+      const idx = Number(rowEl.dataset.hmTargetIdx);
+      if (idx < 0) return;
+      uiState.row = idx;
+      uiState.col = Math.max(0, labels.indexOf("Employability_Score"));
+      renderCorrelationHeatmapInterface(container, opts);
+    });
+  });
+
+  container.querySelectorAll("[data-hm-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      uiState.view = btn.dataset.hmView;
+      renderCorrelationHeatmapInterface(container, opts);
+    });
+  });
+
+  container.querySelectorAll("[data-hm-subset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      uiState.subset = btn.dataset.hmSubset;
+      renderCorrelationHeatmapInterface(container, opts);
+    });
+  });
+
+  container.querySelectorAll("[data-hm-thresh]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      uiState.minAbs = Number(btn.dataset.hmThresh);
+      renderCorrelationHeatmapInterface(container, opts);
+    });
+  });
+
+  return {
+    refreshInspector: () => updateActiveCrosshair(uiState.row, uiState.col, false),
+  };
+}
+
 function drawEpochChartSVG(container, epochs, mode = "acc") {
   const w = 520;
   const h = 230;
@@ -2182,6 +2574,8 @@ const state = {
   nnChartMode: "acc",
   edaRoleFilter: "ALL",
   predictorCanvasMode: "decision_tree",
+  modelsHeatmapUI: { view: "matrix", subset: "all", minAbs: 0, row: -1, col: -1 },
+  predictorHeatmapUI: { view: "matrix", subset: "all", minAbs: 0, row: -1, col: -1 },
   overview: null,
   models: null,
   defense: [],
@@ -3315,6 +3709,8 @@ function renderModels() {
       </div>
       <div id="model-detail-body"></div>
     </div>
+
+    <div class="card stack-gap" id="models-heatmap-card"></div>
   `;
 
   const body = document.getElementById("model-detail-body");
@@ -3526,6 +3922,30 @@ function renderModels() {
       renderModels();
     });
   });
+
+  if (state.overview && state.overview.eda && state.overview.eda.corr_matrix) {
+    renderCorrelationHeatmapInterface(document.getElementById("models-heatmap-card"), {
+      matrix: state.overview.eda.corr_matrix,
+      correlationsClean: state.overview.eda.correlations_clean,
+      describeStats: state.overview.eda.describe_stats,
+      uiState: state.modelsHeatmapUI,
+      context: "models",
+      getPredictorValues: () => ({
+        Employability_Score: state.predictor.emp,
+        Interview_Score: state.predictor.int,
+        Resume_Score: state.predictor.resume,
+      }),
+      onJumpToPredictor: (feat) => {
+        if (feat === "Employability_Score" || feat === "Interview_Score" || feat === "Resume_Score") {
+          const labels = state.overview.eda.corr_matrix.labels || [];
+          const fIdx = labels.indexOf(feat);
+          if (fIdx >= 0) state.predictorHeatmapUI.row = fIdx;
+        }
+        setActiveTab("predictor");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    });
+  }
 }
 
 function offlinePredict(emp, interview, resume) {
@@ -3876,6 +4296,8 @@ function renderPredictor() {
         <div class="card">Running pickled models...</div>
       </div>
     </div>
+
+    <div class="card stack-gap" id="predictor-heatmap-card"></div>
   `;
 
   const syncInputs = () => {
@@ -3892,6 +4314,9 @@ function renderPredictor() {
     if (inpIntEl) inpIntEl.value = state.predictor.int;
     if (inpResEl) inpResEl.value = state.predictor.resume;
     upgradeLiquidSliders(el);
+    if (typeof state.predictor._refreshHeatmap === "function") {
+      state.predictor._refreshHeatmap();
+    }
   };
   state.predictor._syncInputs = syncInputs;
 
@@ -3931,6 +4356,31 @@ function renderPredictor() {
       runPrediction(true);
     });
   });
+
+  if (state.overview && state.overview.eda && state.overview.eda.corr_matrix) {
+    const hmApi = renderCorrelationHeatmapInterface(document.getElementById("predictor-heatmap-card"), {
+      matrix: state.overview.eda.corr_matrix,
+      correlationsClean: state.overview.eda.correlations_clean,
+      describeStats: state.overview.eda.describe_stats,
+      uiState: state.predictorHeatmapUI,
+      context: "predictor",
+      getPredictorValues: () => ({
+        Employability_Score: state.predictor.emp,
+        Interview_Score: state.predictor.int,
+        Resume_Score: state.predictor.resume,
+      }),
+      onApplyFeatureValue: (feat, val) => {
+        if (feat === "Employability_Score") state.predictor.emp = val;
+        else if (feat === "Interview_Score") state.predictor.int = val;
+        else if (feat === "Resume_Score") state.predictor.resume = val;
+        else return;
+        state.predictor.loadedStudent = null;
+        syncInputs();
+        runPrediction(true);
+      },
+    });
+    state.predictor._refreshHeatmap = hmApi ? hmApi.refreshInspector : null;
+  }
 
   if (state.predictor.result) {
     updatePredictorOutputs();

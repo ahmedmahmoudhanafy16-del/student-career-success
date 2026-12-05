@@ -11,6 +11,7 @@ import {
   drawRegressionCanvas,
   escapeHtml,
   iconSvg,
+  renderCorrelationHeatmapInterface,
 } from "./charts.js";
 import {
   renderStoryTab,
@@ -32,6 +33,8 @@ const state = {
   nnChartMode: "acc",
   edaRoleFilter: "ALL",
   predictorCanvasMode: "decision_tree",
+  modelsHeatmapUI: { view: "matrix", subset: "all", minAbs: 0, row: -1, col: -1 },
+  predictorHeatmapUI: { view: "matrix", subset: "all", minAbs: 0, row: -1, col: -1 },
   overview: null,
   models: null,
   defense: [],
@@ -1165,6 +1168,8 @@ function renderModels() {
       </div>
       <div id="model-detail-body"></div>
     </div>
+
+    <div class="card stack-gap" id="models-heatmap-card"></div>
   `;
 
   const body = document.getElementById("model-detail-body");
@@ -1376,6 +1381,30 @@ function renderModels() {
       renderModels();
     });
   });
+
+  if (state.overview && state.overview.eda && state.overview.eda.corr_matrix) {
+    renderCorrelationHeatmapInterface(document.getElementById("models-heatmap-card"), {
+      matrix: state.overview.eda.corr_matrix,
+      correlationsClean: state.overview.eda.correlations_clean,
+      describeStats: state.overview.eda.describe_stats,
+      uiState: state.modelsHeatmapUI,
+      context: "models",
+      getPredictorValues: () => ({
+        Employability_Score: state.predictor.emp,
+        Interview_Score: state.predictor.int,
+        Resume_Score: state.predictor.resume,
+      }),
+      onJumpToPredictor: (feat) => {
+        if (feat === "Employability_Score" || feat === "Interview_Score" || feat === "Resume_Score") {
+          const labels = state.overview.eda.corr_matrix.labels || [];
+          const fIdx = labels.indexOf(feat);
+          if (fIdx >= 0) state.predictorHeatmapUI.row = fIdx;
+        }
+        setActiveTab("predictor");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    });
+  }
 }
 
 function offlinePredict(emp, interview, resume) {
@@ -1726,6 +1755,8 @@ function renderPredictor() {
         <div class="card">Running pickled models...</div>
       </div>
     </div>
+
+    <div class="card stack-gap" id="predictor-heatmap-card"></div>
   `;
 
   const syncInputs = () => {
@@ -1742,6 +1773,9 @@ function renderPredictor() {
     if (inpIntEl) inpIntEl.value = state.predictor.int;
     if (inpResEl) inpResEl.value = state.predictor.resume;
     upgradeLiquidSliders(el);
+    if (typeof state.predictor._refreshHeatmap === "function") {
+      state.predictor._refreshHeatmap();
+    }
   };
   state.predictor._syncInputs = syncInputs;
 
@@ -1781,6 +1815,31 @@ function renderPredictor() {
       runPrediction(true);
     });
   });
+
+  if (state.overview && state.overview.eda && state.overview.eda.corr_matrix) {
+    const hmApi = renderCorrelationHeatmapInterface(document.getElementById("predictor-heatmap-card"), {
+      matrix: state.overview.eda.corr_matrix,
+      correlationsClean: state.overview.eda.correlations_clean,
+      describeStats: state.overview.eda.describe_stats,
+      uiState: state.predictorHeatmapUI,
+      context: "predictor",
+      getPredictorValues: () => ({
+        Employability_Score: state.predictor.emp,
+        Interview_Score: state.predictor.int,
+        Resume_Score: state.predictor.resume,
+      }),
+      onApplyFeatureValue: (feat, val) => {
+        if (feat === "Employability_Score") state.predictor.emp = val;
+        else if (feat === "Interview_Score") state.predictor.int = val;
+        else if (feat === "Resume_Score") state.predictor.resume = val;
+        else return;
+        state.predictor.loadedStudent = null;
+        syncInputs();
+        runPrediction(true);
+      },
+    });
+    state.predictor._refreshHeatmap = hmApi ? hmApi.refreshInspector : null;
+  }
 
   if (state.predictor.result) {
     updatePredictorOutputs();
