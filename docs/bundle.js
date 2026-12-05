@@ -2341,40 +2341,6 @@ function closeMobileSidebar() {
   if (bd) bd.classList.remove("open");
 }
 
-function renderChapterStepper() {
-  const stepper = document.getElementById("chapter-stepper");
-  if (!stepper) return;
-  const idx = CHAPTERS.findIndex((c) => c.id === state.activeTab);
-  const prev = idx > 0 ? CHAPTERS[idx - 1] : null;
-  const next = idx >= 0 && idx < CHAPTERS.length - 1 ? CHAPTERS[idx + 1] : null;
-  const isAr = state.lang === "ar";
-  const lbl = (c) => (isAr ? c.ar : c.en);
-
-  stepper.innerHTML = `
-    <div>
-      ${
-        prev
-          ? `<button type="button" class="btn" data-step-tab="${prev.id}">← ${prev.num} · ${escapeHtml(lbl(prev))}</button>`
-          : `<span></span>`
-      }
-    </div>
-    <div>
-      ${
-        next
-          ? `<button type="button" class="btn btn-primary" data-step-tab="${next.id}">${isAr ? "التالي:" : "Next:"} ${next.num} · ${escapeHtml(lbl(next))} →</button>`
-          : `<button type="button" class="btn" data-step-tab="models">${isAr ? "العودة للبداية" : "Back to 01 · Models"}</button>`
-      }
-    </div>
-  `;
-
-  stepper.querySelectorAll("[data-step-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      setActiveTab(btn.dataset.stepTab);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-  });
-}
-
 function setActiveTab(tab) {
   if (!CHAPTERS.some((c) => c.id === tab)) tab = "models";
   state.activeTab = tab;
@@ -2389,7 +2355,6 @@ function setActiveTab(tab) {
   });
   closeMobileSidebar();
   renderCurrentTab();
-  renderChapterStepper();
 }
 
 function applyLangText() {
@@ -4838,8 +4803,6 @@ async function init() {
       state.overview = b.overview;
       state.models = b.models;
       state.defense = b.defense || [];
-      const footerMono = document.getElementById("footer-runtime");
-      if (footerMono) footerMono.textContent = "100% Offline Standalone HTML · Zero Server / Zero Internet Required";
       const modePill = document.getElementById("mode-pill");
       if (modePill) modePill.textContent = "Standalone HTML";
     } else {
