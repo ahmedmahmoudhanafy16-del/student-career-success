@@ -2434,6 +2434,21 @@ function initInteractiveUX() {
     { passive: true }
   );
 
+  document.addEventListener("pointerdown", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest(".btn-primary") : null;
+    if (!btn || btn.disabled) return;
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const rip = document.createElement("span");
+    rip.className = "btn-ripple";
+    rip.style.width = `${size}px`;
+    rip.style.height = `${size}px`;
+    rip.style.left = `${e.clientX - rect.left - size / 2}px`;
+    rip.style.top = `${e.clientY - rect.top - size / 2}px`;
+    btn.appendChild(rip);
+    setTimeout(() => rip.remove(), 480);
+  });
+
   document.querySelectorAll("[data-bottom-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       setActiveTab(btn.dataset.bottomTab);
