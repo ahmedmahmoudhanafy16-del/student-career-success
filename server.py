@@ -310,6 +310,8 @@ class GuiRequestHandler(BaseHTTPRequestHandler):
             ctype = "text/css; charset=utf-8"
         elif full_path.endswith(".html"):
             ctype = "text/html; charset=utf-8"
+        elif full_path.endswith(".woff2"):
+            ctype = "font/woff2"
         elif not ctype:
             ctype = "application/octet-stream"
 

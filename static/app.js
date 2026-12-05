@@ -1093,8 +1093,14 @@ function renderModels() {
   el.innerHTML = `
     <div class="section-head ${isAr ? "rtl" : ""}">
       <div>
+        <div class="kicker-row">
+          <span class="icon-badge">${iconSvg("hub")}</span>
+          <span class="kicker-author">${isAr ? "تقييم الخوارزميات الخمسة" : "Evaluated Machine Learning Benchmarks"}</span>
+          <span>·</span>
+          <span class="mono">10,000 Test Records · 80/20 Split</span>
+        </div>
         <h1 class="section-title">${isAr ? "النماذج المستخدمة، التقييم الحقيقي، ومناطق القرار" : "Models, Real Test Evaluation & Decision Boundaries"}</h1>
-        <p class="section-desc">
+        <p class="section-desc story-prose-sm">
           ${isAr
             ? "تقييم فعلي لكل النماذج على 10,000 طالب اختبار (20% من الداتا) مع شرح شجرة القرار، منحنى تدريب الشبكة العصبية، مصفوفات الخطأ الحقيقية، الانحدار الخطي، و K-Means."
             : "Exact metrics computed on the 10,000-student held-out test set across classification, salary regression, and unsupervised K-Means clustering."}
@@ -1683,11 +1689,17 @@ function renderPredictor() {
   el.innerHTML = `
     <div class="section-head ${isAr ? "rtl" : ""}">
       <div>
+        <div class="kicker-row">
+          <span class="icon-badge">${iconSvg("tune")}</span>
+          <span class="kicker-author">${isAr ? "محرك التنبؤ المباشر" : "Interactive Ensemble Inference Studio"}</span>
+          <span>·</span>
+          <span class="mono">50,000 Records · Pickled Weights</span>
+        </div>
         <h1 class="section-title">${isAr ? "الواجهة التفاعلية للتنبؤ المباشر (Live Model GUI)" : "Live Prediction Workbench &amp; Decision Simulator"}</h1>
-        <p class="section-desc">
+        <p class="section-desc story-prose-sm">
           ${isAr
             ? "جرّب تغيير درجات الطالب أو اختار طالب حقيقي من الـ 50,000 صف لمشاهدة قرار كل موديل لحظياً مع مسار شجرة القرار ونشاط الشبكة العصبية."
-            : "Adjust candidate scores or load any real student from the 50,000-row dataset to run live inference across all pickled models simultaneously."}
+            : "Adjust candidate scores, drag the black spatial coordinate pin, or inspect correlation benchmarks to run live inference across all pickled models simultaneously."}
         </p>
       </div>
     </div>
@@ -2117,8 +2129,14 @@ function renderExplorer() {
   el.innerHTML = `
     <div class="section-head ${isAr ? "rtl" : ""}">
       <div>
+        <div class="kicker-row">
+          <span class="icon-badge">${iconSvg("schema")}</span>
+          <span class="kicker-author">${isAr ? "سجل الطلاب الكامل" : "Full Auditable Student Cohort"}</span>
+          <span>·</span>
+          <span class="mono">50,000 Rows · 29 Columns</span>
+        </div>
         <h1 class="section-title">${isAr ? "تصفح الـ 50,000 طالب واختبارهم مباشرة" : "50,000-Student Dataset Explorer"}</h1>
-        <p class="section-desc">
+        <p class="section-desc story-prose-sm">
           ${isAr
             ? "ابحث في كل بيانات المشروع الحقيقية، واضغط على 'Load in Predictor' عند أي طالب لمقارنة توقع الموديلات بحالته الفعلية."
             : "Search and filter all 50,000 rows from student_career_success_dataset.csv. Click 'Load in Predictor' on any row to test our models against ground truth."}

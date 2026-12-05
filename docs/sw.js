@@ -1,4 +1,4 @@
-const CACHE_NAME = "career-ml-studio-v12";
+const CACHE_NAME = "career-ml-studio-v13";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,10 @@ const ASSETS = [
   "./offline_bundle.js",
   "./bundle.js",
   "./manifest.webmanifest",
-  "./icon.svg"
+  "./icon.svg",
+  "./fonts/inter-latin.woff2",
+  "./fonts/jetbrains-mono-latin.woff2",
+  "./fonts/newsreader-latin.woff2"
 ];
 
 self.addEventListener("install", (event) => {

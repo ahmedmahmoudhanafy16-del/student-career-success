@@ -1,7 +1,9 @@
+import base64
 import json
 import os
 import pickle
 import re
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -44,7 +46,7 @@ MANIFEST_JSON = {
     ],
 }
 
-SW_JS = """const CACHE_NAME = "career-ml-studio-v12";
+SW_JS = """const CACHE_NAME = "career-ml-studio-v13";
 const ASSETS = [
   "./",
   "./index.html",
@@ -52,7 +54,10 @@ const ASSETS = [
   "./offline_bundle.js",
   "./bundle.js",
   "./manifest.webmanifest",
-  "./icon.svg"
+  "./icon.svg",
+  "./fonts/inter-latin.woff2",
+  "./fonts/jetbrains-mono-latin.woff2",
+  "./fonts/newsreader-latin.woff2"
 ];
 
 self.addEventListener("install", (event) => {
@@ -237,10 +242,23 @@ def main():
 
     bundle_json = json.dumps(offline_payload, separators=(",", ":")).replace("</", "<\\/")
 
+    fonts_src_dir = os.path.join(STATIC_DIR, "fonts")
+    css_single = css_src
+    if os.path.isdir(fonts_src_dir):
+        def _inline_font(match):
+            fname = match.group(1)
+            fpath = os.path.join(fonts_src_dir, fname)
+            if os.path.isfile(fpath):
+                with open(fpath, "rb") as ff:
+                    b64 = base64.b64encode(ff.read()).decode("ascii")
+                return f'url("data:font/woff2;base64,{b64}")'
+            return match.group(0)
+        css_single = re.sub(r'url\(["\']?\.\/fonts\/([^"\'\)]+\.woff2)["\']?\)', _inline_font, css_src)
+
     # 1. Single-file offline HTML bundle (zero server, works anywhere)
     html_single = html_src.replace(
         '<link rel="stylesheet" href="/styles.css" />',
-        f"<style>\n{css_src}\n</style>",
+        f"<style>\n{css_single}\n</style>",
     )
     inline_scripts = (
         f"<script>\nwindow.__OFFLINE_BUNDLE__ = {bundle_json};\n</script>\n"
@@ -255,6 +273,12 @@ def main():
 
     # 2. GitHub Pages /docs PWA static site (responsive mobile+desktop + offline Service Worker)
     os.makedirs(DOCS_DIR, exist_ok=True)
+    if os.path.isdir(fonts_src_dir):
+        docs_fonts_dir = os.path.join(DOCS_DIR, "fonts")
+        os.makedirs(docs_fonts_dir, exist_ok=True)
+        for fname in os.listdir(fonts_src_dir):
+            if fname.endswith(".woff2"):
+                shutil.copy2(os.path.join(fonts_src_dir, fname), os.path.join(docs_fonts_dir, fname))
     with open(os.path.join(DOCS_DIR, "styles.css"), "w", encoding="utf-8") as f:
         f.write(css_src)
     with open(os.path.join(DOCS_DIR, "offline_bundle.js"), "w", encoding="utf-8") as f:
