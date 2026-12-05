@@ -1648,6 +1648,20 @@ canvas.plot-canvas {
   cursor: crosshair;
 }
 
+canvas.plot-canvas.is-draggable-plot {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+
+canvas.plot-canvas.is-draggable-plot[data-dragging="1"] {
+  cursor: grabbing;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.24);
+  border-color: rgba(0, 122, 255, 0.68);
+}
+
 .canvas-readout {
   margin-top: 6px;
   font-family: var(--font-mono);

@@ -1783,14 +1783,21 @@ function renderPredictor() {
   `;
 
   const syncInputs = () => {
-    document.getElementById("val-emp").textContent = Number(state.predictor.emp).toFixed(1);
-    document.getElementById("val-int").textContent = Math.round(state.predictor.int);
-    document.getElementById("val-res").textContent = Math.round(state.predictor.resume);
-    document.getElementById("inp-emp").value = state.predictor.emp;
-    document.getElementById("inp-int").value = state.predictor.int;
-    document.getElementById("inp-res").value = state.predictor.resume;
+    const valEmpEl = document.getElementById("val-emp");
+    const valIntEl = document.getElementById("val-int");
+    const valResEl = document.getElementById("val-res");
+    const inpEmpEl = document.getElementById("inp-emp");
+    const inpIntEl = document.getElementById("inp-int");
+    const inpResEl = document.getElementById("inp-res");
+    if (valEmpEl) valEmpEl.textContent = Number(state.predictor.emp).toFixed(1);
+    if (valIntEl) valIntEl.textContent = Math.round(state.predictor.int);
+    if (valResEl) valResEl.textContent = Math.round(state.predictor.resume);
+    if (inpEmpEl) inpEmpEl.value = state.predictor.emp;
+    if (inpIntEl) inpIntEl.value = state.predictor.int;
+    if (inpResEl) inpResEl.value = state.predictor.resume;
     upgradeLiquidSliders(el);
   };
+  state.predictor._syncInputs = syncInputs;
 
   document.getElementById("inp-emp").addEventListener("input", (e) => {
     state.predictor.emp = parseFloat(e.target.value);
@@ -1836,6 +1843,17 @@ function renderPredictor() {
   }
 }
 
+let predictorDragRaf = 0;
+
+function drawLiveSpatialCanvas(canvas, focus, dragController) {
+  if (!canvas || !state.models) return;
+  if (state.predictorCanvasMode === "kmeans") {
+    drawClusterCanvas(canvas, state.models.sample_2d, state.models.kmeans.clusters, focus, dragController);
+  } else {
+    drawBoundaryCanvas(canvas, state.models.boundary_grid, state.predictorCanvasMode, state.models.sample_2d, focus, dragController);
+  }
+}
+
 function updatePredictorOutputs() {
   const area = document.getElementById("predictor-results-area");
   const loadedBox = document.getElementById("loaded-student-box");
@@ -1858,6 +1876,60 @@ function updatePredictorOutputs() {
     }
   }
 
+  let topCardsEl = document.getElementById("pred-dynamic-top");
+  let pathSubEl = document.getElementById("pred-path-sub");
+  let traceWrapEl = document.getElementById("pred-step-trace-wrap");
+  let liveTreeEl = document.getElementById("pred-live-tree");
+  let liveCanvas = document.getElementById("pred-live-canvas");
+  let modeSegEl = document.getElementById("pred-mode-segmented");
+
+  if (!liveCanvas || !topCardsEl) {
+    area.innerHTML = `
+      <div id="pred-dynamic-top"></div>
+      <div class="card stack-gap">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Live Spatial Position &amp; Decision Tree Path Trace</h2>
+            <p class="card-sub" id="pred-path-sub"></p>
+          </div>
+          <div class="segmented" id="pred-mode-segmented">
+            <button type="button" class="seg-btn" data-pmode="decision_tree">DT Boundary</button>
+            <button type="button" class="seg-btn" data-pmode="neural_network">MLP Boundary</button>
+            <button type="button" class="seg-btn" data-pmode="kmeans">K-Means Clusters</button>
+          </div>
+        </div>
+        <div class="bento-asym">
+          <div class="canvas-wrap">
+            <canvas id="pred-live-canvas" class="plot-canvas is-draggable-plot"></canvas>
+            <div class="canvas-readout">Drag the black pin inside the chart to set Employability &amp; Interview coordinates.</div>
+          </div>
+          <div id="pred-step-trace-wrap" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;background:var(--surface-alt);"></div>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Highlighted Decision Tree Path (Full Width)</div>
+          <div class="chart-box" id="pred-live-tree" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;background:var(--surface-alt);"></div>
+        </div>
+      </div>
+    `;
+    topCardsEl = document.getElementById("pred-dynamic-top");
+    pathSubEl = document.getElementById("pred-path-sub");
+    traceWrapEl = document.getElementById("pred-step-trace-wrap");
+    liveTreeEl = document.getElementById("pred-live-tree");
+    liveCanvas = document.getElementById("pred-live-canvas");
+    modeSegEl = document.getElementById("pred-mode-segmented");
+
+    modeSegEl.querySelectorAll("[data-pmode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.predictorCanvasMode = btn.dataset.pmode;
+        updatePredictorOutputs();
+      });
+    });
+  }
+
+  modeSegEl.querySelectorAll("[data-pmode]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.pmode === state.predictorCanvasMode);
+  });
+
   const isPlaced = r.consensus.pred === 1;
   const neuronBlock = (vals, title) => `
     <div style="margin-top:8px;">
@@ -1875,7 +1947,7 @@ function updatePredictorOutputs() {
     </div>
   `;
 
-  area.innerHTML = `
+  topCardsEl.innerHTML = `
     <div class="outcome-banner ${isPlaced ? "placed" : "not-placed"}">
       <div>
         <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${isPlaced ? "var(--placed)" : "var(--not-placed)"};">
@@ -1951,70 +2023,62 @@ function updatePredictorOutputs() {
         </div>
       </div>
     </div>
+  `;
 
-    <div class="card stack-gap">
-      <div class="card-head">
-        <div>
-          <h2 class="card-title">Live Spatial Position &amp; Decision Tree Path Trace</h2>
-          <p class="card-sub">Path taken: ${r.decision_tree.steps.map((s) => `${s.feature === "Employability_Score" ? "Emp" : "Int"} ${s.operator} ${s.threshold}`).join(" → ")}</p>
-        </div>
-        <div class="segmented">
-          <button type="button" class="seg-btn ${state.predictorCanvasMode === "decision_tree" ? "active" : ""}" data-pmode="decision_tree">DT Boundary</button>
-          <button type="button" class="seg-btn ${state.predictorCanvasMode === "neural_network" ? "active" : ""}" data-pmode="neural_network">MLP Boundary</button>
-          <button type="button" class="seg-btn ${state.predictorCanvasMode === "kmeans" ? "active" : ""}" data-pmode="kmeans">K-Means Clusters</button>
-        </div>
+  pathSubEl.textContent = `Path taken: ${r.decision_tree.steps.map((s) => `${s.feature === "Employability_Score" ? "Emp" : "Int"} ${s.operator} ${s.threshold}`).join(" → ")}`;
+
+  traceWrapEl.innerHTML = `
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em;margin-bottom:8px;">
+      Step-by-Step Rule Trace
+    </div>
+    ${r.decision_tree.steps
+      .map(
+        (s, idx) => `
+      <div style="padding:7px 9px;border:1px solid var(--border);border-radius:5px;background:var(--surface);margin-bottom:6px;font-size:12.2px;">
+        <div class="mono" style="font-weight:700;color:var(--accent);">Step ${idx + 1}: ${escapeHtml(s.feature)} &lt;= ${s.threshold}</div>
+        <div style="color:var(--ink-2);margin-top:2px;">Candidate <strong class="mono">${s.value} ${escapeHtml(s.operator)} ${s.threshold}</strong> → <span class="mono">${escapeHtml(s.branch)}</span></div>
       </div>
-      <div class="bento-asym">
-        <div class="canvas-wrap">
-          <canvas id="pred-live-canvas" class="plot-canvas"></canvas>
-          <div class="canvas-readout">Hover inside the chart to inspect coordinates.</div>
-        </div>
-        <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;background:var(--surface-alt);">
-          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em;margin-bottom:8px;">
-            Step-by-Step Rule Trace
-          </div>
-          ${r.decision_tree.steps
-            .map(
-              (s, idx) => `
-            <div style="padding:7px 9px;border:1px solid var(--border);border-radius:5px;background:var(--surface);margin-bottom:6px;font-size:12.2px;">
-              <div class="mono" style="font-weight:700;color:var(--accent);">Step ${idx + 1}: ${escapeHtml(s.feature)} &lt;= ${s.threshold}</div>
-              <div style="color:var(--ink-2);margin-top:2px;">Candidate <strong class="mono">${s.value} ${escapeHtml(s.operator)} ${s.threshold}</strong> → <span class="mono">${escapeHtml(s.branch)}</span></div>
-            </div>
-          `
-            )
-            .join("")}
-          <div class="callout ${r.decision_tree.pred === 1 ? "" : "callout-warn"}" style="margin-top:8px;font-size:12.2px;">
-            <strong>Terminal Leaf #${r.decision_tree.leaf_id}:</strong> ${escapeHtml(r.decision_tree.label)} (${(r.decision_tree.prob_placed * 100).toFixed(1)}% Placed across ${r.decision_tree.leaf_samples.toLocaleString()} training samples)
-          </div>
-        </div>
-      </div>
-      <div style="margin-top:14px;">
-        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Highlighted Decision Tree Path (Full Width)</div>
-        <div class="chart-box" id="pred-live-tree" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;background:var(--surface-alt);"></div>
-      </div>
+    `
+      )
+      .join("")}
+    <div class="callout ${r.decision_tree.pred === 1 ? "" : "callout-warn"}" style="margin-top:8px;font-size:12.2px;">
+      <strong>Terminal Leaf #${r.decision_tree.leaf_id}:</strong> ${escapeHtml(r.decision_tree.label)} (${(r.decision_tree.prob_placed * 100).toFixed(1)}% Placed across ${r.decision_tree.leaf_samples.toLocaleString()} training samples)
     </div>
   `;
 
+  const dragController = {
+    onChange: (empVal, intVal, phase) => {
+      state.predictor.emp = empVal;
+      state.predictor.int = intVal;
+      state.predictor.loadedStudent = null;
+      if (typeof state.predictor._syncInputs === "function") {
+        state.predictor._syncInputs();
+      }
+      drawLiveSpatialCanvas(liveCanvas, { emp: empVal, int: intVal }, dragController);
+      if (window.__OFFLINE_BUNDLE__) {
+        if (phase === "end") {
+          if (predictorDragRaf) {
+            cancelAnimationFrame(predictorDragRaf);
+            predictorDragRaf = 0;
+          }
+          state.predictor.result = offlinePredict(empVal, intVal, state.predictor.resume);
+          updatePredictorOutputs();
+        } else if (!predictorDragRaf) {
+          predictorDragRaf = requestAnimationFrame(() => {
+            predictorDragRaf = 0;
+            state.predictor.result = offlinePredict(state.predictor.emp, state.predictor.int, state.predictor.resume);
+            updatePredictorOutputs();
+          });
+        }
+      } else {
+        runPrediction(phase === "end");
+      }
+    },
+  };
+
   const focus = { emp: r.inputs.employability_score, int: r.inputs.interview_score };
-  const liveCanvas = document.getElementById("pred-live-canvas");
-  if (state.predictorCanvasMode === "kmeans") {
-    drawClusterCanvas(liveCanvas, state.models.sample_2d, state.models.kmeans.clusters, focus);
-  } else {
-    drawBoundaryCanvas(liveCanvas, state.models.boundary_grid, state.predictorCanvasMode, state.models.sample_2d, focus);
-  }
-
-  drawDecisionTreeSVG(
-    document.getElementById("pred-live-tree"),
-    state.models.classification.decision_tree.tree_nodes,
-    r.decision_tree.path_ids
-  );
-
-  area.querySelectorAll("[data-pmode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.predictorCanvasMode = btn.dataset.pmode;
-      updatePredictorOutputs();
-    });
-  });
+  drawLiveSpatialCanvas(liveCanvas, focus, dragController);
+  drawDecisionTreeSVG(liveTreeEl, state.models.classification.decision_tree.tree_nodes, r.decision_tree.path_ids);
 }
 
 async function fetchExplorer() {

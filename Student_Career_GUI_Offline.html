@@ -1659,6 +1659,20 @@ canvas.plot-canvas {
   cursor: crosshair;
 }
 
+canvas.plot-canvas.is-draggable-plot {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+
+canvas.plot-canvas.is-draggable-plot[data-dragging="1"] {
+  cursor: grabbing;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.24);
+  border-color: rgba(0, 122, 255, 0.68);
+}
+
 .canvas-readout {
   margin-top: 6px;
   font-family: var(--font-mono);
@@ -2595,7 +2609,236 @@ function setupCanvas(canvas, cssW, cssH) {
   return ctx;
 }
 
-function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoint = null) {
+function getOrBuildStaticLayer(canvas, cacheKey, cssW, cssH, drawStatic) {
+  const dpr = window.devicePixelRatio || 1;
+  const targetW = Math.round(cssW * dpr);
+  const targetH = Math.round(cssH * dpr);
+  if (
+    canvas._staticCanvas &&
+    canvas._staticCacheKey === cacheKey &&
+    canvas._staticCanvas.width === targetW &&
+    canvas._staticCanvas.height === targetH
+  ) {
+    const ctx = setupCanvas(canvas, cssW, cssH);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(canvas._staticCanvas, 0, 0);
+    ctx.restore();
+    return ctx;
+  }
+
+  const off = canvas._staticCanvas || document.createElement("canvas");
+  off.width = targetW;
+  off.height = targetH;
+  const offCtx = off.getContext("2d");
+  offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawStatic(offCtx);
+  canvas._staticCanvas = off;
+  canvas._staticCacheKey = cacheKey;
+
+  const ctx = setupCanvas(canvas, cssW, cssH);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(off, 0, 0);
+  ctx.restore();
+  return ctx;
+}
+
+function drawInteractiveFocusOverlay(ctx, cfg, focusPoint, isDraggable, isDragging) {
+  if (!focusPoint) return;
+  const { padL, padT, pw, ph, empMin, empMax, intMin, intMax } = cfg;
+  const clampEmp = Math.max(empMin, Math.min(empMax, focusPoint.emp));
+  const clampInt = Math.max(intMin, Math.min(intMax, focusPoint.int));
+  const fx = padL + ((clampEmp - empMin) / (empMax - empMin)) * pw;
+  const fy = padT + ((intMax - clampInt) / (intMax - intMin)) * ph;
+
+  ctx.strokeStyle = "#111827";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(fx, padT);
+  ctx.lineTo(fx, padT + ph);
+  ctx.moveTo(padL, fy);
+  ctx.lineTo(padL + pw, fy);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (isDraggable) {
+    ctx.beginPath();
+    ctx.arc(fx, fy, isDragging ? 15 : 12.5, 0, Math.PI * 2);
+    ctx.fillStyle = isDragging ? "rgba(0, 122, 255, 0.28)" : "rgba(0, 122, 255, 0.14)";
+    ctx.fill();
+  }
+
+  ctx.beginPath();
+  ctx.arc(fx, fy, isDraggable ? (isDragging ? 9 : 8) : 7, 0, Math.PI * 2);
+  ctx.fillStyle = "#111827";
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+
+  if (isDraggable && isDragging) {
+    ctx.beginPath();
+    ctx.arc(fx, fy, 11.5, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#007aff";
+    ctx.stroke();
+  }
+
+  if (isDraggable) {
+    const label = `Emp ${clampEmp.toFixed(1)} · Int ${Math.round(clampInt)}`;
+    ctx.font = "700 10.5px Consolas, monospace";
+    const textW = ctx.measureText(label).width;
+    const badgeW = textW + 14;
+    const badgeH = 20;
+    const placeLeft = fx + badgeW + 16 > padL + pw;
+    const placeBelow = fy - badgeH - 12 < padT;
+    const bx = placeLeft ? Math.max(padL + 4, fx - badgeW - 12) : Math.min(padL + pw - badgeW - 4, fx + 12);
+    const by = placeBelow ? Math.min(padT + ph - badgeH - 4, fy + 12) : Math.max(padT + 4, fy - badgeH - 10);
+
+    ctx.fillStyle = isDragging ? "rgba(0, 122, 255, 0.94)" : "rgba(17, 24, 39, 0.90)";
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(bx, by, badgeW, badgeH, 5);
+    } else {
+      ctx.rect(bx, by, badgeW, badgeH);
+    }
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, bx + 7, by + badgeH / 2 + 0.5);
+    ctx.textBaseline = "alphabetic";
+  }
+}
+
+function bindDraggablePlot(canvas, cfg) {
+  canvas.classList.add("is-draggable-plot");
+  canvas._dragCfg = cfg;
+  const getReadout = () => canvas.parentElement && canvas.parentElement.querySelector(".canvas-readout");
+  const showPinnedReadout = () => {
+    const c = canvas._dragCfg;
+    const ro = getReadout();
+    if (!c || !ro || !c.focusPoint) return;
+    ro.textContent = c.describePinned(c.focusPoint.emp, c.focusPoint.int, canvas.dataset.dragging === "1");
+  };
+  showPinnedReadout();
+
+  if (canvas._dragBound) return;
+  canvas._dragBound = true;
+  canvas.onpointermove = null;
+  canvas.onclick = null;
+  canvas.ontouchstart = null;
+  canvas.ontouchmove = null;
+  canvas.onmouseleave = null;
+
+  const dragState = { active: false, pointerId: null, offX: 0, offY: 0, lastEmp: null, lastInt: null };
+
+  const toCanvasPoint = (ev, c) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      sx: ((ev.clientX - rect.left) / Math.max(1, rect.width)) * c.w,
+      sy: ((ev.clientY - rect.top) / Math.max(1, rect.height)) * c.h,
+    };
+  };
+
+  const toDataCoords = (sx, sy, c) => {
+    const rawEmp = c.empMin + ((sx - c.padL) / c.pw) * (c.empMax - c.empMin);
+    const rawInt = c.intMax - ((sy - c.padT) / c.ph) * (c.intMax - c.intMin);
+    const emp = Math.round(Math.max(c.empMin, Math.min(c.empMax, rawEmp)) * 2) / 2;
+    const intVal = Math.round(Math.max(c.intMin, Math.min(c.intMax, rawInt)));
+    return { emp, int: intVal };
+  };
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    const c = canvas._dragCfg;
+    if (!c || !c.dragController) return;
+    if (ev.button && ev.button !== 0) return;
+    const { sx, sy } = toCanvasPoint(ev, c);
+    const fp = c.focusPoint || { emp: 185, int: 67 };
+    const dotSx = c.padL + ((fp.emp - c.empMin) / (c.empMax - c.empMin)) * c.pw;
+    const dotSy = c.padT + ((c.intMax - fp.int) / (c.intMax - c.intMin)) * c.ph;
+    const dist = Math.hypot(sx - dotSx, sy - dotSy);
+    const inPlot = sx >= c.padL - 14 && sx <= c.padL + c.pw + 14 && sy >= c.padT - 14 && sy <= c.padT + c.ph + 14;
+    if (dist > 24 && !inPlot) return;
+
+    ev.preventDefault();
+    dragState.active = true;
+    dragState.pointerId = ev.pointerId;
+    dragState.offX = dist <= 16 ? dotSx - sx : 0;
+    dragState.offY = dist <= 16 ? dotSy - sy : 0;
+    canvas.dataset.dragging = "1";
+    canvas.style.cursor = "grabbing";
+    try {
+      canvas.setPointerCapture(ev.pointerId);
+    } catch (_) {}
+
+    const pt = toDataCoords(sx + dragState.offX, sy + dragState.offY, c);
+    dragState.lastEmp = pt.emp;
+    dragState.lastInt = pt.int;
+    c.dragController.onChange(pt.emp, pt.int, "start");
+  });
+
+  canvas.addEventListener("pointermove", (ev) => {
+    const c = canvas._dragCfg;
+    if (!c || !c.dragController) return;
+    const { sx, sy } = toCanvasPoint(ev, c);
+
+    if (dragState.active) {
+      ev.preventDefault();
+      const pt = toDataCoords(sx + dragState.offX, sy + dragState.offY, c);
+      if (pt.emp !== dragState.lastEmp || pt.int !== dragState.lastInt) {
+        dragState.lastEmp = pt.emp;
+        dragState.lastInt = pt.int;
+        c.dragController.onChange(pt.emp, pt.int, "move");
+      }
+      return;
+    }
+
+    const fp = c.focusPoint || { emp: 185, int: 67 };
+    const dotSx = c.padL + ((fp.emp - c.empMin) / (c.empMax - c.empMin)) * c.pw;
+    const dotSy = c.padT + ((c.intMax - fp.int) / (c.intMax - c.intMin)) * c.ph;
+    const dist = Math.hypot(sx - dotSx, sy - dotSy);
+    const inPlot = sx >= c.padL && sx <= c.padL + c.pw && sy >= c.padT && sy <= c.padT + c.ph;
+    canvas.style.cursor = dist <= 18 ? "grab" : inPlot ? "crosshair" : "default";
+
+    const ro = getReadout();
+    if (ro) {
+      if (inPlot) {
+        const hoverPt = toDataCoords(sx, sy, c);
+        ro.textContent = c.describeHover(hoverPt.emp, hoverPt.int, fp.emp, fp.int);
+      } else {
+        ro.textContent = c.describePinned(fp.emp, fp.int, false);
+      }
+    }
+  });
+
+  const finishDrag = (ev) => {
+    if (!dragState.active) return;
+    const c = canvas._dragCfg;
+    dragState.active = false;
+    delete canvas.dataset.dragging;
+    canvas.style.cursor = "grab";
+    if (dragState.pointerId !== null) {
+      try {
+        canvas.releasePointerCapture(dragState.pointerId);
+      } catch (_) {}
+      dragState.pointerId = null;
+    }
+    if (c && c.dragController && dragState.lastEmp !== null && dragState.lastInt !== null) {
+      c.dragController.onChange(dragState.lastEmp, dragState.lastInt, "end");
+    }
+  };
+
+  canvas.addEventListener("pointerup", finishDrag);
+  canvas.addEventListener("pointercancel", finishDrag);
+  canvas.addEventListener("pointerleave", () => {
+    if (!dragState.active) showPinnedReadout();
+  });
+}
+
+function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoint = null, dragController = null) {
   const w = 560;
   const h = 340;
   const padL = 52;
@@ -2604,11 +2847,6 @@ function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoint = nu
   const padB = 42;
   const pw = w - padL - padR;
   const ph = h - padT - padB;
-  const ctx = setupCanvas(canvas, w, h);
-
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, w, h);
 
   const empMin = 80;
   const empMax = 280;
@@ -2617,103 +2855,111 @@ function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoint = nu
   const xOf = (e) => padL + ((e - empMin) / (empMax - empMin)) * pw;
   const yOf = (i) => padT + ((intMax - i) / (intMax - intMin)) * ph;
 
-  // Background probability heatmap (exact tiled opaque blend -> zero banding seams)
   const probs = gridObj[modelKey];
   const rows = probs.length;
   const cols = probs[0].length;
+  const dpr = window.devicePixelRatio || 1;
+  const cacheKey = `boundary:${modelKey}:${w}:${h}:${dpr}:${rows}x${cols}:${sample2d.length}`;
 
-  for (let r = 0; r < rows; r++) {
-    const yTop = r === rows - 1 ? padT : Math.round(padT + (1 - (r + 0.5) / (rows - 1)) * ph);
-    const yBot = r === 0 ? padT + ph : Math.round(padT + (1 - (r - 0.5) / (rows - 1)) * ph);
-    for (let c = 0; c < cols; c++) {
-      const xLeft = c === 0 ? padL : Math.round(padL + ((c - 0.5) / (cols - 1)) * pw);
-      const xRight = c === cols - 1 ? padL + pw : Math.round(padL + ((c + 0.5) / (cols - 1)) * pw);
-      const p = probs[r][c];
-      if (p >= 0.5) {
-        const a = 0.08 + (p - 0.5) * 0.34;
-        const rr = Math.round(255 * (1 - a) + 15 * a);
-        const gg = Math.round(255 * (1 - a) + 118 * a);
-        const bb = Math.round(255 * (1 - a) + 110 * a);
-        ctx.fillStyle = `rgb(${rr}, ${gg}, ${bb})`;
-      } else {
-        const a = 0.08 + (0.5 - p) * 0.36;
-        const rr = Math.round(255 * (1 - a) + 185 * a);
-        const gg = Math.round(255 * (1 - a) + 28 * a);
-        const bb = Math.round(255 * (1 - a) + 28 * a);
-        ctx.fillStyle = `rgb(${rr}, ${gg}, ${bb})`;
+  const ctx = getOrBuildStaticLayer(canvas, cacheKey, w, h, (sctx) => {
+    sctx.clearRect(0, 0, w, h);
+    sctx.fillStyle = "#ffffff";
+    sctx.fillRect(0, 0, w, h);
+
+    for (let r = 0; r < rows; r++) {
+      const yTop = r === rows - 1 ? padT : Math.round(padT + (1 - (r + 0.5) / (rows - 1)) * ph);
+      const yBot = r === 0 ? padT + ph : Math.round(padT + (1 - (r - 0.5) / (rows - 1)) * ph);
+      for (let c = 0; c < cols; c++) {
+        const xLeft = c === 0 ? padL : Math.round(padL + ((c - 0.5) / (cols - 1)) * pw);
+        const xRight = c === cols - 1 ? padL + pw : Math.round(padL + ((c + 0.5) / (cols - 1)) * pw);
+        const p = probs[r][c];
+        if (p >= 0.5) {
+          const a = 0.08 + (p - 0.5) * 0.34;
+          const rr = Math.round(255 * (1 - a) + 15 * a);
+          const gg = Math.round(255 * (1 - a) + 118 * a);
+          const bb = Math.round(255 * (1 - a) + 110 * a);
+          sctx.fillStyle = `rgb(${rr}, ${gg}, ${bb})`;
+        } else {
+          const a = 0.08 + (0.5 - p) * 0.36;
+          const rr = Math.round(255 * (1 - a) + 185 * a);
+          const gg = Math.round(255 * (1 - a) + 28 * a);
+          const bb = Math.round(255 * (1 - a) + 28 * a);
+          sctx.fillStyle = `rgb(${rr}, ${gg}, ${bb})`;
+        }
+        sctx.fillRect(xLeft, yTop, Math.max(1, xRight - xLeft), Math.max(1, yBot - yTop));
       }
-      ctx.fillRect(xLeft, yTop, Math.max(1, xRight - xLeft), Math.max(1, yBot - yTop));
     }
-  }
 
-  // Grid & Axes
-  ctx.strokeStyle = "#cbd5e1";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(padL, padT, pw, ph);
+    sctx.strokeStyle = "#cbd5e1";
+    sctx.lineWidth = 1;
+    sctx.strokeRect(padL, padT, pw, ph);
 
-  ctx.fillStyle = "#475569";
-  ctx.font = "11px Consolas, monospace";
-  ctx.textAlign = "center";
-  for (const e of [100, 140, 180, 220, 260]) {
-    const x = xOf(e);
-    ctx.fillText(String(e), x, h - 22);
-    ctx.beginPath();
-    ctx.moveTo(x, padT + ph);
-    ctx.lineTo(x, padT + ph + 4);
-    ctx.stroke();
-  }
-  ctx.textAlign = "right";
-  for (const iv of [20, 40, 60, 80, 100]) {
-    const y = yOf(iv);
-    ctx.fillText(String(iv), padL - 7, y + 4);
-    ctx.beginPath();
-    ctx.moveTo(padL - 4, y);
-    ctx.lineTo(padL, y);
-    ctx.stroke();
-  }
+    sctx.fillStyle = "#475569";
+    sctx.font = "11px Consolas, monospace";
+    sctx.textAlign = "center";
+    for (const e of [100, 140, 180, 220, 260]) {
+      const x = xOf(e);
+      sctx.fillText(String(e), x, h - 22);
+      sctx.beginPath();
+      sctx.moveTo(x, padT + ph);
+      sctx.lineTo(x, padT + ph + 4);
+      sctx.stroke();
+    }
+    sctx.textAlign = "right";
+    for (const iv of [20, 40, 60, 80, 100]) {
+      const y = yOf(iv);
+      sctx.fillText(String(iv), padL - 7, y + 4);
+      sctx.beginPath();
+      sctx.moveTo(padL - 4, y);
+      sctx.lineTo(padL, y);
+      sctx.stroke();
+    }
 
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "600 11.5px Segoe UI, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("Employability_Score", padL + pw / 2, h - 6);
-  ctx.save();
-  ctx.translate(14, padT + ph / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillText("Interview_Score", 0, 0);
-  ctx.restore();
+    sctx.fillStyle = "#0f172a";
+    sctx.font = "600 11.5px Segoe UI, sans-serif";
+    sctx.textAlign = "center";
+    sctx.fillText("Employability_Score", padL + pw / 2, h - 6);
+    sctx.save();
+    sctx.translate(14, padT + ph / 2);
+    sctx.rotate(-Math.PI / 2);
+    sctx.fillText("Interview_Score", 0, 0);
+    sctx.restore();
 
-  // Sample real test points
-  for (const pt of sample2d) {
-    const px = xOf(pt.emp);
-    const py = yOf(pt.int);
-    ctx.beginPath();
-    ctx.arc(px, py, 2.3, 0, Math.PI * 2);
-    ctx.fillStyle = pt.placed === 1 ? "rgba(21, 128, 61, 0.55)" : "rgba(185, 28, 28, 0.65)";
-    ctx.fill();
-  }
+    for (const pt of sample2d) {
+      const px = xOf(pt.emp);
+      const py = yOf(pt.int);
+      sctx.beginPath();
+      sctx.arc(px, py, 2.3, 0, Math.PI * 2);
+      sctx.fillStyle = pt.placed === 1 ? "rgba(21, 128, 61, 0.55)" : "rgba(185, 28, 28, 0.65)";
+      sctx.fill();
+    }
+  });
 
-  // Focus point (live predictor)
-  if (focusPoint) {
-    const fx = xOf(Math.max(empMin, Math.min(empMax, focusPoint.emp)));
-    const fy = yOf(Math.max(intMin, Math.min(intMax, focusPoint.int)));
-    ctx.strokeStyle = "#111827";
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.moveTo(fx, padT);
-    ctx.lineTo(fx, padT + ph);
-    ctx.moveTo(padL, fy);
-    ctx.lineTo(padL + pw, fy);
-    ctx.stroke();
-    ctx.setLineDash([]);
+  const cfg = { w, h, padL, padT, pw, ph, empMin, empMax, intMin, intMax, focusPoint, dragController };
+  drawInteractiveFocusOverlay(ctx, cfg, focusPoint, Boolean(dragController), canvas.dataset.dragging === "1");
 
-    ctx.beginPath();
-    ctx.arc(fx, fy, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#111827";
-    ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = "#ffffff";
-    ctx.stroke();
+  const surfaceAt = (empVal, intVal) => {
+    const colIdx = Math.max(0, Math.min(cols - 1, Math.round(((empVal - empMin) / (empMax - empMin)) * (cols - 1))));
+    const rowIdx = Math.max(0, Math.min(rows - 1, Math.round(((intVal - intMin) / (intMax - intMin)) * (rows - 1))));
+    const pPlaced = probs[rowIdx][colIdx];
+    const predLbl = pPlaced >= 0.5 ? "Placed" : "Not Placed";
+    return { pPlaced, predLbl };
+  };
+
+  if (dragController) {
+    bindDraggablePlot(canvas, {
+      ...cfg,
+      describePinned: (empVal, intVal, active) => {
+        const { pPlaced, predLbl } = surfaceAt(empVal, intVal);
+        const prefix = active ? "Dragging Pin" : "Pinned";
+        return `${prefix}: Employability=${empVal.toFixed(1)} · Interview=${Math.round(intVal)} · Surface P(Placed)=${(pPlaced * 100).toFixed(1)}% (${predLbl})`;
+      },
+      describeHover: (hEmp, hInt, pEmp, pInt) => {
+        const { pPlaced, predLbl } = surfaceAt(hEmp, hInt);
+        return `Cursor: Employability=${hEmp.toFixed(1)} · Interview=${Math.round(hInt)} (${(pPlaced * 100).toFixed(1)}% ${predLbl}) | Pinned: (${pEmp.toFixed(1)}, ${Math.round(pInt)})`;
+      },
+    });
+    return;
   }
 
   bindCanvasReadout(
@@ -2728,10 +2974,7 @@ function drawBoundaryCanvas(canvas, gridObj, modelKey, sample2d, focusPoint = nu
     (sx, sy) => {
       const empVal = empMin + ((sx - padL) / pw) * (empMax - empMin);
       const intVal = intMax - ((sy - padT) / ph) * (intMax - intMin);
-      const colIdx = Math.max(0, Math.min(cols - 1, Math.round(((empVal - empMin) / (empMax - empMin)) * (cols - 1))));
-      const rowIdx = Math.max(0, Math.min(rows - 1, Math.round(((intVal - intMin) / (intMax - intMin)) * (rows - 1))));
-      const pPlaced = probs[rowIdx][colIdx];
-      const predLbl = pPlaced >= 0.5 ? "Placed" : "Not Placed";
+      const { pPlaced, predLbl } = surfaceAt(empVal, intVal);
       return `Cursor: Employability=${empVal.toFixed(1)} · Interview=${Math.round(intVal)} · Surface P(Placed)=${(pPlaced * 100).toFixed(1)}% (${predLbl})`;
     }
   );
@@ -2833,7 +3076,7 @@ function drawRegressionCanvas(canvas, regObj, focusPoint = null) {
   );
 }
 
-function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null) {
+function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null, dragController = null) {
   const w = 560;
   const h = 320;
   const padL = 52;
@@ -2842,11 +3085,6 @@ function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null) {
   const padB = 42;
   const pw = w - padL - padR;
   const ph = h - padT - padB;
-  const ctx = setupCanvas(canvas, w, h);
-
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, w, h);
 
   const empMin = 80;
   const empMax = 280;
@@ -2855,57 +3093,73 @@ function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null) {
   const xOf = (e) => padL + ((e - empMin) / (empMax - empMin)) * pw;
   const yOf = (i) => padT + ((intMax - i) / (intMax - intMin)) * ph;
 
-  ctx.strokeStyle = "#e2e8f0";
-  ctx.lineWidth = 1;
-  ctx.fillStyle = "#475569";
-  ctx.font = "11px Consolas, monospace";
-  ctx.textAlign = "right";
-  for (const iv of [20, 40, 60, 80, 100]) {
-    const y = yOf(iv);
-    ctx.beginPath();
-    ctx.moveTo(padL, y);
-    ctx.lineTo(padL + pw, y);
-    ctx.stroke();
-    ctx.fillText(String(iv), padL - 7, y + 4);
-  }
-  ctx.textAlign = "center";
-  for (const e of [100, 140, 180, 220, 260]) {
-    ctx.fillText(String(e), xOf(e), h - 22);
-  }
-  ctx.strokeStyle = "#cbd5e1";
-  ctx.strokeRect(padL, padT, pw, ph);
+  const dpr = window.devicePixelRatio || 1;
+  const cacheKey = `kmeans:${w}:${h}:${dpr}:${sample2d.length}:${clusterStats.map((c) => c.center_emp).join(",")}`;
 
-  for (const pt of sample2d) {
-    ctx.beginPath();
-    ctx.arc(xOf(pt.emp), yOf(pt.int), 2.7, 0, Math.PI * 2);
-    ctx.fillStyle = pt.cluster === 0 ? "rgba(17, 24, 39, 0.50)" : "rgba(153, 27, 27, 0.56)";
-    ctx.fill();
-  }
+  const ctx = getOrBuildStaticLayer(canvas, cacheKey, w, h, (sctx) => {
+    sctx.clearRect(0, 0, w, h);
+    sctx.fillStyle = "#ffffff";
+    sctx.fillRect(0, 0, w, h);
 
-  // Centroids
-  for (const c of clusterStats) {
-    const cx = xOf(c.center_emp);
-    const cy = yOf(c.center_int);
-    ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "#111827";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    sctx.strokeStyle = "#e2e8f0";
+    sctx.lineWidth = 1;
+    sctx.fillStyle = "#475569";
+    sctx.font = "11px Consolas, monospace";
+    sctx.textAlign = "right";
+    for (const iv of [20, 40, 60, 80, 100]) {
+      const y = yOf(iv);
+      sctx.beginPath();
+      sctx.moveTo(padL, y);
+      sctx.lineTo(padL + pw, y);
+      sctx.stroke();
+      sctx.fillText(String(iv), padL - 7, y + 4);
+    }
+    sctx.textAlign = "center";
+    for (const e of [100, 140, 180, 220, 260]) {
+      sctx.fillText(String(e), xOf(e), h - 22);
+    }
+    sctx.strokeStyle = "#cbd5e1";
+    sctx.strokeRect(padL, padT, pw, ph);
 
-    ctx.fillStyle = "#111827";
-    ctx.font = "700 11px Consolas, monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(`C${c.cluster} (${c.center_emp}, ${c.center_int})`, cx, cy - 12);
-  }
+    for (const pt of sample2d) {
+      sctx.beginPath();
+      sctx.arc(xOf(pt.emp), yOf(pt.int), 2.7, 0, Math.PI * 2);
+      sctx.fillStyle = pt.cluster === 0 ? "rgba(17, 24, 39, 0.50)" : "rgba(153, 27, 27, 0.56)";
+      sctx.fill();
+    }
 
-  ctx.fillStyle = "#111827";
-  ctx.font = "600 11.5px Segoe UI, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("Employability_Score", padL + pw / 2, h - 6);
+    for (const c of clusterStats) {
+      const cx = xOf(c.center_emp);
+      const cy = yOf(c.center_int);
+      sctx.fillStyle = "#ffffff";
+      sctx.strokeStyle = "#111827";
+      sctx.lineWidth = 2.5;
+      sctx.beginPath();
+      sctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.stroke();
 
-  if (focusPoint) {
+      sctx.fillStyle = "#111827";
+      sctx.font = "700 11px Consolas, monospace";
+      sctx.textAlign = "center";
+      sctx.fillText(`C${c.cluster} (${c.center_emp}, ${c.center_int})`, cx, cy - 12);
+    }
+
+    sctx.fillStyle = "#111827";
+    sctx.font = "600 11.5px Segoe UI, sans-serif";
+    sctx.textAlign = "center";
+    sctx.fillText("Employability_Score", padL + pw / 2, h - 6);
+    sctx.save();
+    sctx.translate(14, padT + ph / 2);
+    sctx.rotate(-Math.PI / 2);
+    sctx.fillText("Interview_Score", 0, 0);
+    sctx.restore();
+  });
+
+  const cfg = { w, h, padL, padT, pw, ph, empMin, empMax, intMin, intMax, focusPoint, dragController };
+  if (dragController) {
+    drawInteractiveFocusOverlay(ctx, cfg, focusPoint, true, canvas.dataset.dragging === "1");
+  } else if (focusPoint) {
     const fx = xOf(Math.max(empMin, Math.min(empMax, focusPoint.emp)));
     const fy = yOf(Math.max(intMin, Math.min(intMax, focusPoint.int)));
     ctx.beginPath();
@@ -2915,6 +3169,28 @@ function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null) {
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2.5;
     ctx.stroke();
+  }
+
+  const nearestClusterAt = (empVal, intVal) => {
+    const d0 = Math.hypot((empVal - clusterStats[0].center_emp) / 26.82, (intVal - clusterStats[0].center_int) / 12.58);
+    const d1 = Math.hypot((empVal - clusterStats[1].center_emp) / 26.82, (intVal - clusterStats[1].center_int) / 12.58);
+    return d0 <= d1 ? clusterStats[0] : clusterStats[1];
+  };
+
+  if (dragController) {
+    bindDraggablePlot(canvas, {
+      ...cfg,
+      describePinned: (empVal, intVal, active) => {
+        const near = nearestClusterAt(empVal, intVal);
+        const prefix = active ? "Dragging Pin" : "Pinned";
+        return `${prefix}: Employability=${empVal.toFixed(1)}, Interview=${Math.round(intVal)} · Nearest: C${near.cluster} (${near.label}, ${near.placed_rate}% placed)`;
+      },
+      describeHover: (hEmp, hInt, pEmp, pInt) => {
+        const near = nearestClusterAt(hEmp, hInt);
+        return `Cursor: Employability=${hEmp.toFixed(1)}, Interview=${Math.round(hInt)} · Nearest: C${near.cluster} (${near.label}) | Pinned: (${pEmp.toFixed(1)}, ${Math.round(pInt)})`;
+      },
+    });
+    return;
   }
 
   bindCanvasReadout(
@@ -2929,9 +3205,7 @@ function drawClusterCanvas(canvas, sample2d, clusterStats, focusPoint = null) {
     (sx, sy) => {
       const empVal = empMin + ((sx - padL) / pw) * (empMax - empMin);
       const intVal = intMax - ((sy - padT) / ph) * (intMax - intMin);
-      const d0 = Math.hypot((empVal - clusterStats[0].center_emp) / 26.82, (intVal - clusterStats[0].center_int) / 12.58);
-      const d1 = Math.hypot((empVal - clusterStats[1].center_emp) / 26.82, (intVal - clusterStats[1].center_int) / 12.58);
-      const near = d0 <= d1 ? clusterStats[0] : clusterStats[1];
+      const near = nearestClusterAt(empVal, intVal);
       return `Cursor: Employability=${empVal.toFixed(1)}, Interview=${Math.round(intVal)} · Nearest: C${near.cluster} (${near.label}, ${near.placed_rate}% placed)`;
     }
   );
@@ -5823,14 +6097,21 @@ function renderPredictor() {
   `;
 
   const syncInputs = () => {
-    document.getElementById("val-emp").textContent = Number(state.predictor.emp).toFixed(1);
-    document.getElementById("val-int").textContent = Math.round(state.predictor.int);
-    document.getElementById("val-res").textContent = Math.round(state.predictor.resume);
-    document.getElementById("inp-emp").value = state.predictor.emp;
-    document.getElementById("inp-int").value = state.predictor.int;
-    document.getElementById("inp-res").value = state.predictor.resume;
+    const valEmpEl = document.getElementById("val-emp");
+    const valIntEl = document.getElementById("val-int");
+    const valResEl = document.getElementById("val-res");
+    const inpEmpEl = document.getElementById("inp-emp");
+    const inpIntEl = document.getElementById("inp-int");
+    const inpResEl = document.getElementById("inp-res");
+    if (valEmpEl) valEmpEl.textContent = Number(state.predictor.emp).toFixed(1);
+    if (valIntEl) valIntEl.textContent = Math.round(state.predictor.int);
+    if (valResEl) valResEl.textContent = Math.round(state.predictor.resume);
+    if (inpEmpEl) inpEmpEl.value = state.predictor.emp;
+    if (inpIntEl) inpIntEl.value = state.predictor.int;
+    if (inpResEl) inpResEl.value = state.predictor.resume;
     upgradeLiquidSliders(el);
   };
+  state.predictor._syncInputs = syncInputs;
 
   document.getElementById("inp-emp").addEventListener("input", (e) => {
     state.predictor.emp = parseFloat(e.target.value);
@@ -5876,6 +6157,17 @@ function renderPredictor() {
   }
 }
 
+let predictorDragRaf = 0;
+
+function drawLiveSpatialCanvas(canvas, focus, dragController) {
+  if (!canvas || !state.models) return;
+  if (state.predictorCanvasMode === "kmeans") {
+    drawClusterCanvas(canvas, state.models.sample_2d, state.models.kmeans.clusters, focus, dragController);
+  } else {
+    drawBoundaryCanvas(canvas, state.models.boundary_grid, state.predictorCanvasMode, state.models.sample_2d, focus, dragController);
+  }
+}
+
 function updatePredictorOutputs() {
   const area = document.getElementById("predictor-results-area");
   const loadedBox = document.getElementById("loaded-student-box");
@@ -5898,6 +6190,60 @@ function updatePredictorOutputs() {
     }
   }
 
+  let topCardsEl = document.getElementById("pred-dynamic-top");
+  let pathSubEl = document.getElementById("pred-path-sub");
+  let traceWrapEl = document.getElementById("pred-step-trace-wrap");
+  let liveTreeEl = document.getElementById("pred-live-tree");
+  let liveCanvas = document.getElementById("pred-live-canvas");
+  let modeSegEl = document.getElementById("pred-mode-segmented");
+
+  if (!liveCanvas || !topCardsEl) {
+    area.innerHTML = `
+      <div id="pred-dynamic-top"></div>
+      <div class="card stack-gap">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Live Spatial Position &amp; Decision Tree Path Trace</h2>
+            <p class="card-sub" id="pred-path-sub"></p>
+          </div>
+          <div class="segmented" id="pred-mode-segmented">
+            <button type="button" class="seg-btn" data-pmode="decision_tree">DT Boundary</button>
+            <button type="button" class="seg-btn" data-pmode="neural_network">MLP Boundary</button>
+            <button type="button" class="seg-btn" data-pmode="kmeans">K-Means Clusters</button>
+          </div>
+        </div>
+        <div class="bento-asym">
+          <div class="canvas-wrap">
+            <canvas id="pred-live-canvas" class="plot-canvas is-draggable-plot"></canvas>
+            <div class="canvas-readout">Drag the black pin inside the chart to set Employability &amp; Interview coordinates.</div>
+          </div>
+          <div id="pred-step-trace-wrap" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;background:var(--surface-alt);"></div>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Highlighted Decision Tree Path (Full Width)</div>
+          <div class="chart-box" id="pred-live-tree" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;background:var(--surface-alt);"></div>
+        </div>
+      </div>
+    `;
+    topCardsEl = document.getElementById("pred-dynamic-top");
+    pathSubEl = document.getElementById("pred-path-sub");
+    traceWrapEl = document.getElementById("pred-step-trace-wrap");
+    liveTreeEl = document.getElementById("pred-live-tree");
+    liveCanvas = document.getElementById("pred-live-canvas");
+    modeSegEl = document.getElementById("pred-mode-segmented");
+
+    modeSegEl.querySelectorAll("[data-pmode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.predictorCanvasMode = btn.dataset.pmode;
+        updatePredictorOutputs();
+      });
+    });
+  }
+
+  modeSegEl.querySelectorAll("[data-pmode]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.pmode === state.predictorCanvasMode);
+  });
+
   const isPlaced = r.consensus.pred === 1;
   const neuronBlock = (vals, title) => `
     <div style="margin-top:8px;">
@@ -5915,7 +6261,7 @@ function updatePredictorOutputs() {
     </div>
   `;
 
-  area.innerHTML = `
+  topCardsEl.innerHTML = `
     <div class="outcome-banner ${isPlaced ? "placed" : "not-placed"}">
       <div>
         <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${isPlaced ? "var(--placed)" : "var(--not-placed)"};">
@@ -5991,70 +6337,62 @@ function updatePredictorOutputs() {
         </div>
       </div>
     </div>
+  `;
 
-    <div class="card stack-gap">
-      <div class="card-head">
-        <div>
-          <h2 class="card-title">Live Spatial Position &amp; Decision Tree Path Trace</h2>
-          <p class="card-sub">Path taken: ${r.decision_tree.steps.map((s) => `${s.feature === "Employability_Score" ? "Emp" : "Int"} ${s.operator} ${s.threshold}`).join(" → ")}</p>
-        </div>
-        <div class="segmented">
-          <button type="button" class="seg-btn ${state.predictorCanvasMode === "decision_tree" ? "active" : ""}" data-pmode="decision_tree">DT Boundary</button>
-          <button type="button" class="seg-btn ${state.predictorCanvasMode === "neural_network" ? "active" : ""}" data-pmode="neural_network">MLP Boundary</button>
-          <button type="button" class="seg-btn ${state.predictorCanvasMode === "kmeans" ? "active" : ""}" data-pmode="kmeans">K-Means Clusters</button>
-        </div>
+  pathSubEl.textContent = `Path taken: ${r.decision_tree.steps.map((s) => `${s.feature === "Employability_Score" ? "Emp" : "Int"} ${s.operator} ${s.threshold}`).join(" → ")}`;
+
+  traceWrapEl.innerHTML = `
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em;margin-bottom:8px;">
+      Step-by-Step Rule Trace
+    </div>
+    ${r.decision_tree.steps
+      .map(
+        (s, idx) => `
+      <div style="padding:7px 9px;border:1px solid var(--border);border-radius:5px;background:var(--surface);margin-bottom:6px;font-size:12.2px;">
+        <div class="mono" style="font-weight:700;color:var(--accent);">Step ${idx + 1}: ${escapeHtml(s.feature)} &lt;= ${s.threshold}</div>
+        <div style="color:var(--ink-2);margin-top:2px;">Candidate <strong class="mono">${s.value} ${escapeHtml(s.operator)} ${s.threshold}</strong> → <span class="mono">${escapeHtml(s.branch)}</span></div>
       </div>
-      <div class="bento-asym">
-        <div class="canvas-wrap">
-          <canvas id="pred-live-canvas" class="plot-canvas"></canvas>
-          <div class="canvas-readout">Hover inside the chart to inspect coordinates.</div>
-        </div>
-        <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;background:var(--surface-alt);">
-          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em;margin-bottom:8px;">
-            Step-by-Step Rule Trace
-          </div>
-          ${r.decision_tree.steps
-            .map(
-              (s, idx) => `
-            <div style="padding:7px 9px;border:1px solid var(--border);border-radius:5px;background:var(--surface);margin-bottom:6px;font-size:12.2px;">
-              <div class="mono" style="font-weight:700;color:var(--accent);">Step ${idx + 1}: ${escapeHtml(s.feature)} &lt;= ${s.threshold}</div>
-              <div style="color:var(--ink-2);margin-top:2px;">Candidate <strong class="mono">${s.value} ${escapeHtml(s.operator)} ${s.threshold}</strong> → <span class="mono">${escapeHtml(s.branch)}</span></div>
-            </div>
-          `
-            )
-            .join("")}
-          <div class="callout ${r.decision_tree.pred === 1 ? "" : "callout-warn"}" style="margin-top:8px;font-size:12.2px;">
-            <strong>Terminal Leaf #${r.decision_tree.leaf_id}:</strong> ${escapeHtml(r.decision_tree.label)} (${(r.decision_tree.prob_placed * 100).toFixed(1)}% Placed across ${r.decision_tree.leaf_samples.toLocaleString()} training samples)
-          </div>
-        </div>
-      </div>
-      <div style="margin-top:14px;">
-        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Highlighted Decision Tree Path (Full Width)</div>
-        <div class="chart-box" id="pred-live-tree" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;background:var(--surface-alt);"></div>
-      </div>
+    `
+      )
+      .join("")}
+    <div class="callout ${r.decision_tree.pred === 1 ? "" : "callout-warn"}" style="margin-top:8px;font-size:12.2px;">
+      <strong>Terminal Leaf #${r.decision_tree.leaf_id}:</strong> ${escapeHtml(r.decision_tree.label)} (${(r.decision_tree.prob_placed * 100).toFixed(1)}% Placed across ${r.decision_tree.leaf_samples.toLocaleString()} training samples)
     </div>
   `;
 
+  const dragController = {
+    onChange: (empVal, intVal, phase) => {
+      state.predictor.emp = empVal;
+      state.predictor.int = intVal;
+      state.predictor.loadedStudent = null;
+      if (typeof state.predictor._syncInputs === "function") {
+        state.predictor._syncInputs();
+      }
+      drawLiveSpatialCanvas(liveCanvas, { emp: empVal, int: intVal }, dragController);
+      if (window.__OFFLINE_BUNDLE__) {
+        if (phase === "end") {
+          if (predictorDragRaf) {
+            cancelAnimationFrame(predictorDragRaf);
+            predictorDragRaf = 0;
+          }
+          state.predictor.result = offlinePredict(empVal, intVal, state.predictor.resume);
+          updatePredictorOutputs();
+        } else if (!predictorDragRaf) {
+          predictorDragRaf = requestAnimationFrame(() => {
+            predictorDragRaf = 0;
+            state.predictor.result = offlinePredict(state.predictor.emp, state.predictor.int, state.predictor.resume);
+            updatePredictorOutputs();
+          });
+        }
+      } else {
+        runPrediction(phase === "end");
+      }
+    },
+  };
+
   const focus = { emp: r.inputs.employability_score, int: r.inputs.interview_score };
-  const liveCanvas = document.getElementById("pred-live-canvas");
-  if (state.predictorCanvasMode === "kmeans") {
-    drawClusterCanvas(liveCanvas, state.models.sample_2d, state.models.kmeans.clusters, focus);
-  } else {
-    drawBoundaryCanvas(liveCanvas, state.models.boundary_grid, state.predictorCanvasMode, state.models.sample_2d, focus);
-  }
-
-  drawDecisionTreeSVG(
-    document.getElementById("pred-live-tree"),
-    state.models.classification.decision_tree.tree_nodes,
-    r.decision_tree.path_ids
-  );
-
-  area.querySelectorAll("[data-pmode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.predictorCanvasMode = btn.dataset.pmode;
-      updatePredictorOutputs();
-    });
-  });
+  drawLiveSpatialCanvas(liveCanvas, focus, dragController);
+  drawDecisionTreeSVG(liveTreeEl, state.models.classification.decision_tree.tree_nodes, r.decision_tree.path_ids);
 }
 
 async function fetchExplorer() {
